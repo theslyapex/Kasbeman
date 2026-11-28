@@ -69,6 +69,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android runner project when absent
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f android/app/src/main/AndroidManifest.xml ]]; then
+            flutter create --platforms=android --org ir.kasbeman --project-name kasbeman_mobile .
+          fi
+          test -f android/app/src/main/AndroidManifest.xml
+
       - name: Resolve Flutter dependencies
         working-directory: apps/mobile
         run: flutter pub get
