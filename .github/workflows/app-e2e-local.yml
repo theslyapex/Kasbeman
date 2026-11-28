@@ -138,7 +138,7 @@ jobs:
           disable-animations: true
           script: |
             cd apps/mobile
-            flutter test integration_test/local_supabase_e2e_test.dart --reporter expanded \
+            flutter test integration_test --reporter expanded \
               --dart-define=SUPABASE_URL="$SUPABASE_E2E_URL" \
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_E2E_KEY"
 
