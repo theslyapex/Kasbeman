@@ -122,6 +122,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Run Flutter UI E2E on Android emulator against local Supabase
         uses: reactivecircus/android-emulator-runner@v2
