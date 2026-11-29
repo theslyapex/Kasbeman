@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../inventory/inventory_screen.dart';
 import '../team/team_screen.dart';
+import '../workspace/business_settings_screen.dart';
 import '../tickets/tickets_screen.dart';
 import '../workspace/branch_selection_store.dart';
 import '../workspace/create_branch_screen.dart';
@@ -336,6 +337,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                       style: const TextStyle(
                                         color: Colors.white60,
                                       ),
+                                    ),
+                                  ],
+                                  if (result.permissions.contains('business.settings.manage')) ...[
+                                    const SizedBox(height: 12),
+                                    OutlinedButton.icon(
+                                      onPressed: () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => BusinessSettingsScreen(
+                                            businessId: widget.membership.businessId,
+                                            canManage: result.permissions.contains('business.settings.manage'),
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.settings_outlined),
+                                      label: const Text('تنظیمات کسب‌وکار'),
                                     ),
                                   ],
                                   if (result.permissions.contains('branches.manage')) ...[
