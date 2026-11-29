@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspaceNavigation } from "../workspace-navigation";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/auth";
 import { MembersPanel } from "./members-panel";
@@ -123,6 +124,7 @@ export default async function BusinessMembersPage({
         <Link className="brand" href="/dashboard"><span className="brand-mark">ک</span><span>کسبمن</span></Link>
         <form action={signOutAction}><button className="signout-button" type="submit">خروج از حساب</button></form>
       </header>
+      <WorkspaceNavigation businessId={businessId} active="members" />
       <section className="dashboard-heading">
         <span className="section-kicker">TEAM MANAGEMENT</span>
         <h1>اعضای {business.name}</h1>
