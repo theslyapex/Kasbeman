@@ -199,6 +199,17 @@ BEGIN
     NULL;
   END;
 
+  -- Direct immutability checks run as the database owner after RESET ROLE below.
+END
+$accounting_test$;
+
+RESET ROLE;
+
+-- Run trigger-level immutability assertions with a role that can see the rows.
+-- Under the authenticated role, RLS may hide the posted row and make UPDATE a
+-- no-op, which would not exercise the database guard trigger at all.
+DO $accounting_immutability_test$
+BEGIN
   BEGIN
     UPDATE public.accounting_journal_lines
     SET description = 'تغییر غیرمجاز'
@@ -218,9 +229,7 @@ BEGIN
     NULL;
   END;
 END
-$accounting_test$;
-
-RESET ROLE;
+$accounting_immutability_test$;
 
 DO $accounting_test$
 BEGIN
