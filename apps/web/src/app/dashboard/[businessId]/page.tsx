@@ -51,6 +51,7 @@ export default async function BusinessOverviewPage({
     { href: `/dashboard/${businessId}/products`, number: "۰۴", title: "کالاها و خدمات", description: "کاتالوگ کالا، خدمات و قیمت‌های پایه", value: products.toLocaleString("fa-IR"), unit: "قلم فعال" },
     { href: `/dashboard/${businessId}/inventory`, number: "۰۵", title: "انبار و موجودی", description: "مانده انبارها، ورود، خروج و انتقال کالا", value: stockRows.toLocaleString("fa-IR"), unit: "ردیف موجودی" },
     { href: `/dashboard/${businessId}/sales`, number: "۰۶", title: "فروش و فاکتورها", description: "صدور فاکتور، ثبت اقلام و تأیید فروش", value: sales.toLocaleString("fa-IR"), unit: "فاکتور" },
+    { href: `/dashboard/${businessId}/reports`, number: "۰۷", title: "گزارش‌های مدیریتی", description: "تحلیل فروش، دریافت‌ها و گردش انبار", value: "گزارش", unit: "عملکرد کسب‌وکار" },
   ];
 
   return (
