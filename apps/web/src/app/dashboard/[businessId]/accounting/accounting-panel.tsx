@@ -57,7 +57,7 @@ type Props = {
 };
 
 const emptyLine = (): DraftLine => ({ accountId: "", description: "", debit: "", credit: "" });
-const warningThresholdMinor = 100_000_000_00BigInt(0); // 1 billion IRR, expressed in hundredths.
+const warningThresholdMinor = BigInt("100000000000"); // 1 billion IRR, expressed in hundredths.
 
 function decimalToMinorUnits(value: string | number): bigint {
   const normalized = String(value ?? "0").trim();
