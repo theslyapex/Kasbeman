@@ -17,7 +17,9 @@ BEGIN
   IF has_function_privilege('anon', 'public.create_accounting_journal_draft(uuid,text,date,text,jsonb)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.post_accounting_journal_entry(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.create_accounting_journal_draft(uuid,text,date,text,jsonb)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.post_accounting_journal_entry(uuid)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.post_accounting_journal_entry(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_accounting_trial_balance(uuid,date,date)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.get_accounting_trial_balance(uuid,date,date)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Accounting RPC execution grants are incorrect';
   END IF;
 END
@@ -136,6 +138,8 @@ DECLARE
   v_status text;
   v_debit numeric(18,2);
   v_credit numeric(18,2);
+  v_report_debit numeric(18,2);
+  v_report_credit numeric(18,2);
 BEGIN
   SELECT status INTO v_status
   FROM public.accounting_journal_entries
@@ -148,6 +152,29 @@ BEGIN
   IF v_status <> 'posted' OR v_debit <> 100.25 OR v_credit <> 100.25 THEN
     RAISE EXCEPTION 'Balanced journal did not post with matching debit and credit totals';
   END IF;
+
+  SELECT sum(report.debit_total), sum(report.credit_total)
+    INTO v_report_debit, v_report_credit
+  FROM public.get_accounting_trial_balance(
+    current_setting('kasbeman.accounting_business_id')::uuid,
+    current_date,
+    current_date
+  ) report;
+
+  IF v_report_debit <> 100.25 OR v_report_credit <> 100.25 THEN
+    RAISE EXCEPTION 'Trial balance report totals do not match posted journal totals';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.get_accounting_trial_balance(
+      current_setting('kasbeman.accounting_business_id')::uuid,
+      current_date,
+      current_date - 1
+    );
+    RAISE EXCEPTION 'Trial balance accepted an invalid date range';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
 
   BEGIN
     UPDATE public.accounting_journal_lines
