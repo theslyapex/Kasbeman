@@ -35,6 +35,12 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
 
   await expect(page).toHaveURL(/dashboard\?created=1$/);
   await expect(page.getByRole("heading", { name: businessName })).toBeVisible();
+  await page.getByRole("link", { name: "تنظیمات کسب‌وکار" }).click();
+  await expect(page.getByRole("heading", { name: /تنظیمات کسب‌وکار/ })).toBeVisible();
+  await expect(page.locator('input[name="name"]')).toHaveValue(businessName);
+  await expect(page.locator('input[name="slug"]')).toHaveValue(businessSlug);
+  await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.getByRole("status")).toContainText("تنظیمات کسب‌وکار به‌روزرسانی شد.");
   await page.getByRole("link", { name: "مشتریان" }).click();
 
   await expect(page.getByRole("heading", { name: new RegExp(`مدیریت مشتریان ${businessName}`) })).toBeVisible();
