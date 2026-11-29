@@ -610,3 +610,14 @@ h1 span {
   .product-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
   .product-prices { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 14px; text-align: right; }
 }
+
+
+.invoice-items-heading,.invoice-total { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 12px; }
+.invoice-items-heading h3 { margin:0; color:var(--text); font-size:15px; }
+.invoice-item-row { display:grid; grid-template-columns:minmax(180px,2fr) repeat(3,minmax(110px,1fr)) minmax(130px,auto); align-items:end; gap:12px; margin:12px 0; padding:14px; border:1px solid rgba(148,163,184,.15); border-radius:14px; background:rgba(7,20,38,.36); }
+.invoice-line-total { display:grid; gap:6px; color:var(--muted); font-size:11px; }
+.invoice-line-total strong,.invoice-total strong { color:var(--text); font-size:14px; }
+.invoice-total { padding:14px 0; border-top:1px solid rgba(148,163,184,.18); }
+.invoice-total span { color:var(--muted); font-size:13px; }
+@media(max-width:850px) { .invoice-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .invoice-line-total { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; } }
+@media(max-width:560px) { .invoice-item-row { grid-template-columns:1fr; } .invoice-line-total { grid-column:auto; } .invoice-items-heading { align-items:flex-start; } }
