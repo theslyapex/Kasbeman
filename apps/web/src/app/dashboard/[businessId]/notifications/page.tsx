@@ -39,7 +39,7 @@ export default async function NotificationsPage({params}:{params:Promise<{busine
    :!notifications?.length?<div className="team-card notification-empty">اعلان تازه‌ای برای این فضای کاری وجود ندارد.</div>
    :notifications.map(item=><article className={`notification-card${item.read_at?" is-read":" is-unread"}`} key={item.id}>
     <div className="notification-card-main">
-     <span className="notification-kind">{item.notification_type==="ticket"?"تیکت":"فروش"}</span>
+     <span className="notification-kind">{item.notification_type==="ticket"?"تیکت":item.notification_type==="task"?"وظیفه":"فروش"}</span>
      <div className="notification-copy"><strong>{item.title}</strong><p>{item.body}</p><time dateTime={item.created_at}>{dateLabel(item.created_at)}</time></div>
     </div>
     <div className="notification-actions">
