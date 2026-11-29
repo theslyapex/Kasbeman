@@ -632,3 +632,18 @@ h1 span {
 .receipt-reversal input { min-width:190px; padding:8px 10px; border:1px solid rgba(148,163,184,.25); border-radius:8px; background:var(--surface); color:var(--text); }
 .receipt-reversal summary { cursor:pointer; color:var(--muted); }
 @media(max-width:600px) { .receipt-form { grid-template-columns:1fr; } }
+
+
+.customer-ledger { display:grid; gap:12px; margin:12px 0; padding:13px; border:1px solid rgba(34,211,238,.18); border-radius:12px; background:rgba(7,20,38,.28); }
+.customer-ledger > summary,.customer-ledger-receipts > summary { cursor:pointer; color:#b8c8dc; font-size:13px; }
+.customer-ledger-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.customer-ledger-totals span,.customer-ledger-invoice > div { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+.customer-ledger-totals strong { color:var(--text); font-size:13px; }
+.customer-ledger-list { display:grid; gap:9px; }
+.customer-ledger-invoice { display:grid; gap:9px; padding:11px; border:1px solid rgba(148,163,184,.13); border-radius:10px; }
+.customer-ledger-invoice > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; }
+.customer-ledger-invoice strong { color:var(--text); }
+.customer-ledger-invoice small { color:var(--muted); font-size:11px; }
+.customer-ledger-receipts { display:grid; gap:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,.12); }
+.customer-ledger-receipt { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; color:var(--muted); font-size:12px; }
+@media(max-width:620px) { .customer-ledger-totals { grid-template-columns:1fr; } }
