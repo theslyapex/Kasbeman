@@ -53,7 +53,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Future<void> _search([String? value]) async {
     final term = (value ?? _controller.text)
         .trim()
-        .replaceAll(RegExp(r'[^\\p{L}\\p{N}\\s@.+-]', unicode: true), ' ')
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s@.+-]', unicode: true), ' ')
         .replaceAll(RegExp(r'\s+'), ' ');
     if (term.length < 2) {
       setState(() {
