@@ -8,8 +8,8 @@ import { TasksPanel } from "./tasks-panel";
 export const dynamic="force-dynamic";
 export const metadata={title:"وظایف و یادآورها"};
 
-export default async function BusinessTasksPage({params}:{params:Promise<{businessId:string}>}){
- const {businessId}=await params;
+export default async function BusinessTasksPage({params,searchParams}:{params:Promise<{businessId:string}>;searchParams:Promise<{taskId?:string}>}){
+ const [{businessId},{taskId}]=await Promise.all([params,searchParams]);
  const supabase=await createSupabaseServerClient();
  const {data:auth,error:authError}=await supabase.auth.getUser();
  if(authError||!auth.user)redirect("/login");
@@ -49,7 +49,7 @@ export default async function BusinessTasksPage({params}:{params:Promise<{busine
    <p>تقسیم کار، تعیین مسئول و پیگیری موعدها در یک فضای یکپارچه</p>
    <div className="dashboard-shortcuts"><Link className="back-link" href={`/dashboard/${businessId}`}>بازگشت به نمای کلی</Link></div>
   </section>
-  <TasksPanel businessId={businessId} userId={auth.user.id} tasks={tasks??[]}
+  <TasksPanel businessId={businessId} userId={auth.user.id} initialTaskId={taskId} tasks={tasks??[]}
    branches={(branches??[]).map(x=>({id:x.id,name:x.name,isPrimary:x.is_primary}))}
    members={(members??[]).map(x=>({id:x.user_id,roleKey:x.role_key}))}
    customers={customers??[]} globalPermissions={[...globalPermissions]} branchPermissions={branchPermissions}/>
