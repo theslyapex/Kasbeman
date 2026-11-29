@@ -88,6 +88,18 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await expect(page.getByText(invoiceNumber)).toBeVisible();
   await page.getByRole("button", { name: "تأیید و کسر موجودی" }).click();
   await expect(page.getByText("فاکتور تأیید شد و موجودی کالاهای انبار به‌روزرسانی شد.")).toBeVisible();
+  await page.getByRole("button", { name: "ثبت دریافت وجه" }).click();
+  await page.getByLabel("مبلغ دریافتی (ریال)").fill("400");
+  await page.getByLabel("روش پرداخت").selectOption("card");
+  await page.getByLabel("شماره پیگیری (اختیاری)").fill("E2E-PAY-001");
+  await page.getByRole("button", { name: "ثبت دریافت" }).click();
+  await expect(page.getByText("دریافت وجه با موفقیت ثبت شد.")).toBeVisible();
+  await expect(page.getByText("دریافتی:").locator("..")).toContainText("۴۰۰");
+  await page.getByText("برگشت دریافت").click();
+  await page.getByPlaceholder("علت برگشت دریافت").fill("آزمون برگشت وجه");
+  await page.getByRole("button", { name: "ثبت برگشت" }).click();
+  await expect(page.getByText("برگشت دریافت ثبت شد؛ سوابق قبلی حذف نشده‌اند.")).toBeVisible();
+  await expect(page.getByText(/برگشت‌شده: آزمون برگشت وجه/)).toBeVisible();
   await page.getByRole("button", { name: "خروج از حساب" }).click();
   await expect(page).toHaveURL(/login$/);
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
