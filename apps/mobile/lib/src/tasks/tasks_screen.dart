@@ -18,6 +18,9 @@ class _TasksScreenState extends State<TasksScreen>{
  bool _loading=true,_busy=false;
  String? _error;
  String _filter='all';
+ String _scope='all';
+ bool _calendarMode=false;
+ DateTime _selectedDay=DateTime.now();
  List<Map<String,dynamic>> _tasks=[],_members=[];
  String get _businessId=>widget.membership.businessId;
  bool can(String key)=>widget.permissions.contains(key);
@@ -68,6 +71,8 @@ class _TasksScreenState extends State<TasksScreen>{
   if(parsed==null)return 'بدون موعد';
   return parsed.year.toString()+'/'+parsed.month.toString().padLeft(2,'0')+'/'+parsed.day.toString().padLeft(2,'0')+'  '+parsed.hour.toString().padLeft(2,'0')+':'+parsed.minute.toString().padLeft(2,'0');
  }
+
+ String _dayLabel(DateTime value)=>value.year.toString()+'/'+value.month.toString().padLeft(2,'0')+'/'+value.day.toString().padLeft(2,'0');
 
  Future<void> _create() async {
   final title=TextEditingController(),description=TextEditingController();
@@ -160,7 +165,15 @@ class _TasksScreenState extends State<TasksScreen>{
 
  @override
  Widget build(BuildContext context){
-  final filtered=_tasks.where((t)=>_filter=='all'||t['status']==_filter).toList();
+  final uid=_db.auth.currentUser?.id;
+  final filtered=_tasks.where((t)=>
+   (_filter=='all'||t['status']==_filter)&&
+   (_scope=='all'||(_scope=='mine'&&t['assignee_user_id']==uid)||(_scope=='created'&&t['created_by']==uid))
+  ).toList();
+  final shown=_calendarMode?filtered.where((t){
+   final due=DateTime.tryParse(t['due_at']?.toString()??'')?.toLocal();
+   return due!=null&&due.year==_selectedDay.year&&due.month==_selectedDay.month&&due.day==_selectedDay.day;
+  }).toList():filtered;
   return Scaffold(
    appBar:AppBar(title:const Text('وظایف و یادآورها'),actions:[IconButton(onPressed:_loading?null:_load,icon:const Icon(Icons.refresh))]),
    floatingActionButton:can('tasks.create')?FloatingActionButton.extended(onPressed:_busy?null:_create,icon:const Icon(Icons.add),label:const Text('وظیفه جدید')):null,
@@ -170,12 +183,29 @@ class _TasksScreenState extends State<TasksScreen>{
      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(widget.membership.businessName,style:Theme.of(context).textTheme.titleMedium),
       const SizedBox(height:10),
+      Wrap(spacing:8,runSpacing:8,children:[
+       ChoiceChip(label:const Text('همه وظایف'),selected:_scope=='all',onSelected:(_)=>setState(()=>_scope='all')),
+       ChoiceChip(label:const Text('مسئولیت من'),selected:_scope=='mine',onSelected:(_)=>setState(()=>_scope='mine')),
+       ChoiceChip(label:const Text('ایجادشده توسط من'),selected:_scope=='created',onSelected:(_)=>setState(()=>_scope='created')),
+      ]),
+      const SizedBox(height:10),
+      Wrap(spacing:8,children:[
+       ChoiceChip(label:const Text('فهرست'),selected:!_calendarMode,onSelected:(_)=>setState(()=>_calendarMode=false)),
+       ChoiceChip(label:const Text('تقویم روزانه'),selected:_calendarMode,onSelected:(_)=>setState(()=>_calendarMode=true)),
+      ]),
+      if(_calendarMode)Padding(padding:const EdgeInsets.only(top:10),child:Row(children:[
+       IconButton(onPressed:()=>setState(()=>_selectedDay=_selectedDay.subtract(const Duration(days:1))),icon:const Icon(Icons.chevron_right)),
+       Expanded(child:Text(_dayLabel(_selectedDay),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))),
+       IconButton(onPressed:()=>setState(()=>_selectedDay=_selectedDay.add(const Duration(days:1))),icon:const Icon(Icons.chevron_left)),
+       TextButton(onPressed:()=>setState(()=>_selectedDay=DateTime.now()),child:const Text('امروز')),
+      ])),
+      const SizedBox(height:8),
       DropdownButtonFormField<String>(initialValue:_filter,decoration:const InputDecoration(labelText:'فیلتر وضعیت'),
        items:[const DropdownMenuItem(value:'all',child:Text('همه وضعیت‌ها')),...statuses.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value)))],
        onChanged:(v)=>setState(()=>_filter=v??'all')),
      ]))),
-     if(filtered.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(24),child:Text('وظیفه‌ای برای نمایش وجود ندارد.',textAlign:TextAlign.center))),
-     ...filtered.map((task)=>Card(child:ListTile(
+     if(shown.isEmpty)Card(child:Padding(padding:const EdgeInsets.all(24),child:Text(_calendarMode?'برای این روز وظیفه زمان‌بندی‌شده‌ای وجود ندارد.':'وظیفه‌ای برای نمایش وجود ندارد.',textAlign:TextAlign.center))),
+     ...shown.map((task)=>Card(child:ListTile(
       leading:Icon(task['status']=='done'?Icons.task_alt:Icons.assignment_outlined,color:const Color(0xFF00D8E8)),
       title:Text(task['title'] as String,style:const TextStyle(fontWeight:FontWeight.w700)),
       subtitle:Padding(padding:const EdgeInsets.only(top:6),child:Text((statuses[task['status']]??task['status'] as String)+' · '+_date(task['due_at'])+'\nاولویت: '+(priorities[task['priority']]??task['priority'] as String))),
