@@ -37,6 +37,9 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
 
   await expect(page).toHaveURL(/dashboard\?created=1$/);
   await expect(page.getByRole("heading", { name: businessName })).toBeVisible();
+  const createdBusiness = page.locator(".business-item").filter({ has: page.getByRole("heading", { name: businessName }) });
+  await createdBusiness.getByRole("link", { name: "ورود به میزکار" }).click();
+  await expect(page).toHaveURL(/dashboard\/[^/?]+$/);
   await page.getByRole("link", { name: "تنظیمات کسب‌وکار" }).click();
   await expect(page.getByRole("heading", { name: /تنظیمات کسب‌وکار/ })).toBeVisible();
   await expect(page.locator('input[name="name"]')).toHaveValue(businessName);
