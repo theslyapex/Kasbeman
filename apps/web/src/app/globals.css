@@ -791,3 +791,32 @@ h1 span {
  .task-calendar-header strong { order:-1; width:100%; text-align:center; }
  .task-calendar-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Accounting journal workspace */
+.accounting-workspace { display:grid; gap:16px; }
+.accounting-toolbar { margin-bottom:0; }
+.accounting-form-card,.accounting-list-card { display:grid; gap:14px; }
+.accounting-form-card h2,.accounting-list-card h2 { margin:0; color:var(--text); font-size:17px; }
+.accounting-form-card > p { margin:0; }
+.accounting-lines-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 10px; }
+.accounting-lines-heading h3 { margin:0; color:var(--text); font-size:14px; }
+.accounting-line-row { display:grid; grid-template-columns:minmax(180px,1.4fr) minmax(140px,1fr) repeat(2,minmax(130px,.8fr)) auto; align-items:end; gap:10px; margin:10px 0; padding:13px; border:1px solid rgba(148,163,184,.15); border-radius:14px; background:rgba(7,20,38,.32); }
+.accounting-remove-line { min-height:40px; }
+.accounting-totals { display:flex; align-items:center; flex-wrap:wrap; gap:12px 22px; padding:14px; border:1px solid rgba(148,163,184,.16); border-radius:12px; color:var(--muted); font-size:12px; }
+.accounting-totals strong,.accounting-entry-bottom strong { color:var(--text); }
+.accounting-balanced { color:#16a34a; font-weight:700; }
+.accounting-unbalanced { color:#d97706; font-weight:700; }
+.accounting-entry-list { display:grid; gap:12px; }
+.accounting-entry { display:grid; gap:12px; padding:16px; border:1px solid rgba(148,163,184,.15); border-radius:14px; background:rgba(7,20,38,.28); }
+.accounting-entry-top,.accounting-entry-bottom { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.accounting-entry-top > div { display:grid; gap:5px; }
+.accounting-entry-top strong { color:var(--text); font-size:14px; }
+.accounting-entry-top span:not(.customer-status) { color:var(--muted); font-size:11px; }
+.accounting-entry-lines { display:grid; gap:7px; padding:10px 0; border-top:1px solid rgba(148,163,184,.12); border-bottom:1px solid rgba(148,163,184,.12); }
+.accounting-entry-line { display:grid; grid-template-columns:minmax(150px,1fr) repeat(2,minmax(130px,auto)); gap:12px; color:var(--muted); font-size:11px; }
+.accounting-entry-bottom { color:var(--muted); font-size:11px; }
+.accounting-posted { color:#16a34a; }
+.accounting-draft { color:#d97706; }
+@media(max-width:900px) { .accounting-line-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .accounting-remove-line { grid-column:1/-1; justify-self:start; } }
+@media(max-width:560px) { .accounting-line-row { grid-template-columns:1fr; } .accounting-remove-line { grid-column:auto; } .accounting-entry-line { grid-template-columns:1fr; gap:4px; } .accounting-entry-bottom { align-items:flex-start; flex-direction:column; } }
