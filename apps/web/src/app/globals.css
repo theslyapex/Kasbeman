@@ -589,3 +589,24 @@ h1 span {
     font-size: 0.82rem;
   }
 }
+
+
+.product-list { display: grid; gap: 10px; }
+.product-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, auto) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 18px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 14px;
+  background: rgba(7, 20, 38, 0.42);
+}
+.product-main, .product-prices { display: grid; gap: 6px; }
+.product-main strong { color: #e7eef8; font-size: 0.96rem; }
+.product-main span, .product-prices span { color: #91a1b8; font-size: 0.8rem; }
+.product-prices { text-align: left; }
+@media (max-width: 700px) {
+  .product-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .product-prices { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 14px; text-align: right; }
+}
