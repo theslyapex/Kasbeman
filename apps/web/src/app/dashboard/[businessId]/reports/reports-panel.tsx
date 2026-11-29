@@ -3,6 +3,8 @@
 type Sale = { id:string; sale_number:string; branch_id:string; warehouse_id:string; status:string; subtotal:number; discount_total:number; tax_total:number; grand_total:number; created_at:string };
 type Item = { id:string; sale_id:string; product_name_snapshot:string; quantity:number; unit_price:number; discount_amount:number; tax_amount:number; line_total:number };
 type CostSnapshot = { sale_item_id:string; unit_cost:number };
+type PreviousSale = { id:string; grand_total:number; tax_total:number; status:string };
+type PreviousItem = { id:string; sale_id:string; quantity:number; unit_price:number; discount_amount:number };
 type Receipt = { id:string; sale_id:string; amount:number; received_at:string };
 type Reversal = { receipt_id:string; amount:number; reversed_at:string };
 type Balance = { sale_id:string; balance_due:number };
@@ -13,7 +15,7 @@ type Movement = { movement_type:string; quantity:number; from_branch_id:string|n
 export function ReportsPanel(props: {
   businessId:string; from:string; to:string; rangeValid:boolean;
   canSales:boolean; canFinance:boolean; canCosts:boolean; canInventory:boolean; canExport:boolean;
-  sales:Sale[]; items:Item[]; costSnapshots:CostSnapshot[]; receipts:Receipt[]; reversals:Reversal[]; balances:Balance[];
+  sales:Sale[]; items:Item[]; costSnapshots:CostSnapshot[]; previousSales:PreviousSale[]; previousItems:PreviousItem[]; previousCosts:CostSnapshot[]; receipts:Receipt[]; reversals:Reversal[]; balances:Balance[];
   branches:Branch[]; warehouses:Warehouse[]; movements:Movement[];
 }) {
   const fmt = (n:number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(n);
@@ -31,6 +33,17 @@ export function ReportsPanel(props: {
     sum + Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount) -
       Number(item.quantity) * (costByItem.get(item.id) ?? 0), 0);
   const costCoverageComplete = props.items.length > 0 && missingCostItems === 0;
+  const previousConfirmed = props.previousSales.filter(s => s.status === "confirmed");
+  const previousRevenue = previousConfirmed.reduce((sum,s) => sum + Number(s.grand_total) - Number(s.tax_total),0);
+  const previousCostByItem = new Map(props.previousCosts.map(snapshot => [snapshot.sale_item_id,Number(snapshot.unit_cost)]));
+  const previousMissingCosts = props.previousItems.filter(item => !previousCostByItem.has(item.id)).length;
+  const previousProfit = previousMissingCosts === 0 && props.previousItems.length > 0
+    ? props.previousItems.reduce((sum,item) => sum + Number(item.quantity) * Number(item.unit_price) -
+        Number(item.discount_amount) - Number(item.quantity) * (previousCostByItem.get(item.id) ?? 0),0)
+    : null;
+  const currentRevenue = grossSales - confirmed.reduce((sum,s) => sum + Number(s.tax_total),0);
+  const profitChange = previousProfit !== null && previousProfit !== 0 && costCoverageComplete
+    ? ((grossProfit - previousProfit) / Math.abs(previousProfit)) * 100 : null;
   const grossMarginPercent = costCoverageComplete && grossSales > 0
     ? (grossProfit / (grossSales - confirmed.reduce((sum,s) => sum + Number(s.tax_total),0))) * 100
     : null;
@@ -179,6 +192,11 @@ export function ReportsPanel(props: {
           <article className="overview-stat"><span>بهای تمام‌شده فروش</span><strong>{money(totalCost)}</strong><small>بر اساس snapshot زمان تأیید</small></article>
           <article className="overview-stat"><span>سود ناخالص</span><strong>{money(grossProfit)}</strong><small>فروش بدون مالیات منهای بهای تمام‌شده</small></article>
           <article className="overview-stat"><span>حاشیه سود ناخالص</span><strong>{fmt(grossMarginPercent ?? 0)}٪</strong><small>نسبت سود به فروش بدون مالیات</small></article>
+        </div>
+        <div className="overview-stats reports-stats">
+          <article className="overview-stat"><span>درآمد بدون مالیات</span><strong>{money(currentRevenue)}</strong><small>بازه جاری</small></article>
+          <article className="overview-stat"><span>درآمد بازه قبل</span><strong>{money(previousRevenue)}</strong><small>بازه هم‌طول قبلی</small></article>
+          <article className="overview-stat"><span>تغییر سود نسبت به قبل</span><strong>{profitChange === null ? "—" : fmt(profitChange) + "٪"}</strong><small>{previousProfit === null ? "اطلاعات بهای تمام‌شده بازه قبل کامل نیست" : "مقایسه سود ناخالص"}</small></article>
         </div>
         <div className="reports-grid">
           <div className="team-card reports-card"><h3>سود ناخالص شعب</h3><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>شعبه</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
