@@ -1,5 +1,63 @@
 "use client";
 
+
+type WorkbookSheet = { name:string; rows:Array<Array<string|number>> };
+const xmlEscape = (value:string) => value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");
+function crc32(bytes:Uint8Array) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit=0; bit<8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function zipStore(files:Array<{name:string;data:string}>) {
+  const encoder = new TextEncoder();
+  const chunks:Uint8Array[] = [];
+  const central:Uint8Array[] = [];
+  let offset = 0;
+  const put16=(view:DataView,pos:number,value:number)=>view.setUint16(pos,value,true);
+  const put32=(view:DataView,pos:number,value:number)=>view.setUint32(pos,value,true);
+  for (const file of files) {
+    const name=encoder.encode(file.name), data=encoder.encode(file.data), crc=crc32(data);
+    const local=new Uint8Array(30+name.length+data.length), lv=new DataView(local.buffer);
+    put32(lv,0,0x04034b50); put16(lv,4,20); put16(lv,6,0x0800); put16(lv,8,0);
+    put16(lv,10,0); put16(lv,12,0); put32(lv,14,crc); put32(lv,18,data.length); put32(lv,22,data.length);
+    put16(lv,26,name.length); put16(lv,28,0); local.set(name,30); local.set(data,30+name.length);
+    chunks.push(local);
+    const dir=new Uint8Array(46+name.length), dv=new DataView(dir.buffer);
+    put32(dv,0,0x02014b50); put16(dv,4,20); put16(dv,6,20); put16(dv,8,0x0800); put16(dv,10,0);
+    put16(dv,12,0); put16(dv,14,0); put32(dv,16,crc); put32(dv,20,data.length); put32(dv,24,data.length);
+    put16(dv,28,name.length); put16(dv,30,0); put16(dv,32,0); put16(dv,34,0); put16(dv,36,0);
+    put32(dv,38,0); put32(dv,42,offset); dir.set(name,46); central.push(dir);
+    offset += local.length;
+  }
+  const centralSize=central.reduce((sum,item)=>sum+item.length,0);
+  const end=new Uint8Array(22), ev=new DataView(end.buffer);
+  put32(ev,0,0x06054b50); put16(ev,4,0); put16(ev,6,0); put16(ev,8,files.length); put16(ev,10,files.length);
+  put32(ev,12,centralSize); put32(ev,16,offset); put16(ev,20,0);
+  return new Blob([...chunks,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function buildXlsx(sheets:WorkbookSheet[]) {
+  const files:Array<{name:string;data:string}>=[
+    {name:"[Content_Types].xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'</Types>'},
+    {name:"_rels/.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>'<sheet name="'+xmlEscape(s.name.slice(0,31))+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>'},
+    {name:"xl/_rels/workbook.xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:"xl/styles.xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Tahoma"/></font><font><b/><sz val="11"/><name val="Tahoma"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'}
+  ];
+  const colName=(n:number)=>{let out=""; for(n++;n>0;n=Math.floor((n-1)/26)) out=String.fromCharCode(65+(n-1)%26)+out; return out;};
+  sheets.forEach((sheet,index)=>{
+    const rows=sheet.rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((value,col)=>{
+      const ref=colName(col)+(r+1);
+      if(typeof value==="number" && Number.isFinite(value)) return '<c r="'+ref+'" s="'+(r===0?1:2)+'"><v>'+value+'</v></c>';
+      return '<c r="'+ref+'" t="inlineStr" s="'+(r===0?1:0)+'"><is><t xml:space="preserve">'+xmlEscape(String(value??""))+'</t></is></c>';
+    }).join("")+'</row>').join("");
+    files.push({name:"xl/worksheets/sheet"+(index+1)+".xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>'+rows+'</sheetData></worksheet>'});
+  });
+  return zipStore(files);
+}
+
 type Sale = { id:string; sale_number:string; branch_id:string; warehouse_id:string; status:string; subtotal:number; discount_total:number; tax_total:number; grand_total:number; created_at:string };
 type Item = { id:string; sale_id:string; product_name_snapshot:string; quantity:number; unit_price:number; discount_amount:number; tax_amount:number; line_total:number };
 type CostSnapshot = { sale_item_id:string; unit_cost:number };
@@ -116,6 +174,39 @@ export function ReportsPanel(props: {
     if (text.length > 0 && "=+-@\t\r".includes(text[0])) text = "'" + text;
     return '"' + text.replaceAll('"','""') + '"';
   }
+  function workbookSheets():WorkbookSheet[] {
+    const sheets:WorkbookSheet[] = [];
+    if (props.canSales) {
+      sheets.push({name:"خلاصه فروش",rows:[["شاخص","مقدار","واحد"],["تعداد فاکتور تأییدشده",confirmed.length,"فاکتور"],["فروش تأییدشده",grossSales,"ریال"],["تخفیف",discounts,"ریال"]]});
+      sheets.push({name:"فروش روزانه",rows:[["تاریخ","تعداد فاکتور","مبلغ فروش"],...[...daily.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,v])=>[day,v.count,v.total])]});
+      sheets.push({name:"کالاهای پرفروش",rows:[["کالا / خدمت","تعداد","مبلغ"],...topProducts.map(v=>[v.name,v.quantity,v.total])]});
+      sheets.push({name:"عملکرد شعب",rows:[["شعبه","تعداد فاکتور","فروش"],...[...branchSales.entries()].map(([id,v])=>[branchName.get(id)??"شعبه",v.count,v.total])]});
+      sheets.push({name:"عملکرد انبار",rows:[["انبار","تعداد فاکتور","فروش"],...[...warehouseSales.entries()].map(([id,v])=>[warehouseName.get(id)??"انبار",v.count,v.total])]});
+    }
+    if (props.canCosts && costCoverageComplete) {
+      sheets.push({name:"سود و زیان",rows:[["شاخص","مقدار","واحد"],["بهای تمام‌شده",totalCost,"ریال"],["سود ناخالص",grossProfit,"ریال"],["حاشیه سود ناخالص",grossMarginPercent??0,"درصد"],["درآمد بدون مالیات",currentRevenue,"ریال"],["درآمد بازه قبل",previousRevenue,"ریال"],["تغییر سود نسبت به قبل",profitChange??"نامشخص","درصد"]]});
+      sheets.push({name:"سود کالا",rows:[["کالا / خدمت","درآمد","بهای تمام‌شده","سود"],...[...productProfit.entries()].map(([name,v])=>[name,v.revenue,v.cost,v.profit])]});
+      sheets.push({name:"سود شعب",rows:[["شعبه","درآمد","بهای تمام‌شده","سود"],...[...branchProfit.entries()].map(([id,v])=>[branchName.get(id)??"شعبه",v.revenue,v.cost,v.profit])]});
+      sheets.push({name:"سود انبار",rows:[["انبار","درآمد","بهای تمام‌شده","سود"],...[...warehouseProfit.entries()].map(([id,v])=>[warehouseName.get(id)??"انبار",v.revenue,v.cost,v.profit])]});
+      sheets.push({name:"روند ماهانه",rows:[["ماه","درآمد","بهای تمام‌شده","سود"],...[...monthlyProfit.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,v])=>[month,v.revenue,v.cost,v.profit])]});
+    }
+    if (props.canFinance) sheets.push({name:"مالی",rows:[["شاخص","مقدار","واحد"],["دریافتی خالص",netReceived,"ریال"],["مانده مطالبات",outstandingBalance,"ریال"],["تعداد دریافت‌ها",props.receipts.length,"تراکنش"],["مبلغ برگشت",props.reversals.reduce((n,r)=>n+Number(r.amount),0),"ریال"]]});
+    if (props.canInventory) sheets.push({name:"گردش انبار",rows:[["شاخص","مقدار","واحد"],["ورودی",movementSummary.in,"واحد کالا"],["خروجی",movementSummary.out,"واحد کالا"],["انتقال",movementSummary.transfer,"واحد کالا"],["تعداد گردش",props.movements.length,"رکورد"]]});
+    return sheets;
+  }
+  function downloadBlob(blob:Blob,filename:string) {
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a"); link.href=url; link.download=filename; link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function exportXlsx() {
+    const sheets=workbookSheets();
+    if (!sheets.length) return;
+    downloadBlob(buildXlsx(sheets),`kasbeman-reports-${props.from}-${props.to}.xlsx`);
+  }
+  function exportPdf() {
+    window.print();
+  }
   function exportCsv() {
     const rows:string[][] = [["بخش","عنوان","مقدار","واحد"]];
     if (props.canSales) {
@@ -152,10 +243,14 @@ export function ReportsPanel(props: {
       <label className="field"><span>از تاریخ</span><input type="date" name="from" defaultValue={props.from} /></label>
       <label className="field"><span>تا تاریخ</span><input type="date" name="to" defaultValue={props.to} /></label>
       <button className="form-submit compact-submit" type="submit">اعمال بازه</button>
-      {props.canExport ? <button className="signout-button" type="button" onClick={exportCsv}>خروجی CSV</button> : null}
+      {props.canExport ? <>
+        <button className="signout-button" type="button" onClick={exportXlsx}>دانلود Excel</button>
+        <button className="signout-button" type="button" onClick={exportCsv}>خروجی CSV</button>
+        <button className="signout-button" type="button" onClick={exportPdf}>چاپ / ذخیره PDF</button>
+      </> : null}
     </form>
     {!props.rangeValid ? <p className="form-message error">تاریخ شروع باید قبل از تاریخ پایان باشد.</p> : null}
-    <p className="reports-period">بازه گزارش: {props.from} تا {props.to} · خروجی فعلی CSV با کدگذاری UTF-8 است، نه فایل Excel واقعی.</p>
+    <p className="reports-period">بازه گزارش: {props.from} تا {props.to} · خروجی Excel شامل شیت‌های مجزا و متناسب با مجوزهای شماست.</p>
     {props.canSales ? <>
       <section className="overview-stats reports-stats">
         <article className="overview-stat"><span>فروش تأییدشده</span><strong>{money(grossSales)}</strong><small>{fmt(confirmed.length)} فاکتور</small></article>
