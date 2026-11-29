@@ -20,6 +20,7 @@ type SourceRow = {
   title: string;
   authority: string;
   canonical_url: string;
+  source_scope: string;
   is_primary_source: boolean;
   trust_level: string;
   is_active: boolean;
