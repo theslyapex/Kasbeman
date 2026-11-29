@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+
+type WorkspaceNavigationProps = {
+  businessId: string;
+  active: "overview" | "customers" | "tickets" | "members";
+};
+
+const items = [
+  { key: "overview", label: "نمای کلی", suffix: "" },
+  { key: "customers", label: "مشتریان", suffix: "/customers" },
+  { key: "tickets", label: "تیکت‌ها", suffix: "/tickets" },
+  { key: "members", label: "اعضا و دسترسی", suffix: "/members" },
+] as const;
+
+export function WorkspaceNavigation({ businessId, active }: WorkspaceNavigationProps) {
+  return (
+    <nav className="workspace-navigation" aria-label="ناوبری فضای کاری">
+      {items.map((item) => (
+        <Link
+          key={item.key}
+          href={`/dashboard/${businessId}${item.suffix}`}
+          className={`workspace-navigation-link${active === item.key ? " is-active" : ""}`}
+          aria-current={active === item.key ? "page" : undefined}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
