@@ -660,6 +660,29 @@ begin
     raise exception 'A journal draft requires between 2 and 100 lines' using errcode = '22023';
   end if;
 
+  -- Reject excess precision and malformed debit/credit pairs before numeric(18,2)
+  -- can round values or let a client bypass the web form's validation.
+  if exists (
+    select 1
+    from jsonb_array_elements(p_lines) as item(value)
+    where jsonb_typeof(item.value) <> 'object'
+       or coalesce(nullif(item.value ->> 'debit', '')::numeric, 0) < 0
+       or coalesce(nullif(item.value ->> 'credit', '')::numeric, 0) < 0
+       or scale(coalesce(nullif(item.value ->> 'debit', '')::numeric, 0)) > 2
+       or scale(coalesce(nullif(item.value ->> 'credit', '')::numeric, 0)) > 2
+       or (
+         coalesce(nullif(item.value ->> 'debit', '')::numeric, 0) > 0
+         and coalesce(nullif(item.value ->> 'credit', '')::numeric, 0) > 0
+       )
+       or (
+         coalesce(nullif(item.value ->> 'debit', '')::numeric, 0) = 0
+         and coalesce(nullif(item.value ->> 'credit', '')::numeric, 0) = 0
+       )
+  ) then
+    raise exception 'Journal line amounts must be non-negative, have at most two decimals, and use exactly one side'
+      using errcode = '22023';
+  end if;
+
   insert into public.accounting_journal_entries
     (business_id, entry_number, entry_date, description, created_by)
   values
