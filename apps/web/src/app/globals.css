@@ -647,3 +647,20 @@ h1 span {
 .customer-ledger-receipts { display:grid; gap:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,.12); }
 .customer-ledger-receipt { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; color:var(--muted); font-size:12px; }
 @media(max-width:620px) { .customer-ledger-totals { grid-template-columns:1fr; } }
+
+/* Management reports */
+.reports-workspace { display: grid; gap: 18px; }
+.reports-filter { display:flex; align-items:end; flex-wrap:wrap; gap:12px; padding:18px; border:1px solid rgba(220,229,240,.1); border-radius:16px; background:rgba(16,35,61,.42); }
+.reports-filter .field { min-width:180px; }
+.reports-filter input { min-height:44px; padding:0 12px; border:1px solid rgba(220,229,240,.14); border-radius:10px; color:var(--text); background:rgba(3,14,27,.56); font:inherit; }
+.reports-period,.reports-note { color:var(--muted); font-size:11px; line-height:2; }
+.reports-stats { margin-block:0; }
+.reports-card { padding:20px; border:1px solid rgba(220,229,240,.1); border-radius:16px; background:rgba(16,35,61,.42); min-width:0; }
+.reports-card h2 { margin:0 0 16px; font-size:16px; }
+.reports-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.reports-table-wrap { width:100%; overflow-x:auto; }
+.reports-table { width:100%; border-collapse:collapse; text-align:right; font-size:11px; }
+.reports-table th,.reports-table td { padding:12px 10px; border-bottom:1px solid rgba(220,229,240,.08); white-space:nowrap; }
+.reports-table th { color:var(--cyan); font-weight:700; }
+.reports-table td { color:var(--text); }
+@media(max-width:760px) { .reports-grid { grid-template-columns:1fr; } .reports-filter .field { flex:1 1 140px; min-width:0; } }
