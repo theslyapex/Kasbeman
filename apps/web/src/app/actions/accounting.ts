@@ -7,8 +7,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const lineSchema = z.object({
   accountId: z.string().uuid(),
   description: z.string().trim().max(500).optional(),
-  debit: z.number().finite().min(0).max(999999999999),
-  credit: z.number().finite().min(0).max(999999999999),
+  debit: z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/),
+  credit: z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/),
 }).refine((line) => (line.debit > 0 && line.credit === 0) || (line.credit > 0 && line.debit === 0));
 
 const draftSchema = z.object({
