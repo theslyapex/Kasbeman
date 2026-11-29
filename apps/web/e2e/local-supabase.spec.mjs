@@ -148,6 +148,28 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "فهرست" }).click();
 
+  await page.getByRole("link", { name: "حسابداری" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`حسابداری ${businessName}`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تراز آزمایشی" })).toBeVisible();
+  await page.getByRole("button", { name: "+ سند جدید" }).click();
+  const journalNumber = `JV-E2E-${runId}`;
+  await page.getByLabel("شماره سند").fill(journalNumber);
+  await page.getByLabel("تاریخ سند").fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel("شرح سند").fill("ثبت آزمایشی سند دوطرفه متوازن");
+  const journalRows = page.locator(".accounting-line-row");
+  await journalRows.nth(0).locator("select").selectOption({ label: "1010 · صندوق و بانک" });
+  await journalRows.nth(0).getByLabel("شرح ردیف").fill("افزایش موجودی صندوق");
+  await journalRows.nth(0).getByLabel("بدهکار (ریال)").fill("100.25");
+  await journalRows.nth(1).locator("select").selectOption({ label: "3010 · سرمایه" });
+  await journalRows.nth(1).getByLabel("شرح ردیف").fill("آورده مالک");
+  await journalRows.nth(1).getByLabel("بستانکار (ریال)").fill("100.25");
+  await expect(page.getByText("تراز برقرار است")).toBeVisible();
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+  await expect(page.getByText(journalNumber)).toBeVisible();
+  await page.getByRole("button", { name: "ثبت قطعی سند" }).click();
+  await expect(page.getByText("قطعی‌شده").first()).toBeVisible();
+  await expect(page.getByText("تراز گزارش برقرار است")).toBeVisible();
+
   await page.getByRole("link", { name: "گزارش‌ها" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`گزارش‌های مدیریتی ${businessName}`) })).toBeVisible();
   const xlsxDownloadPromise = page.waitForEvent("download");
