@@ -98,7 +98,7 @@ export async function createTaxLegalVersionAction(formData: FormData): Promise<v
     sourceId: uuid,
     sourceUrl: z.string().url().startsWith("https://").max(1000),
     sourceChecksum: checksum,
-    supersedesVersionId: z.string().optional(),
+    supersedesVersionId: z.string().nullable().optional(),
   }).safeParse({
     documentId: formData.get("documentId"),
     versionNumber: formData.get("versionNumber"),
