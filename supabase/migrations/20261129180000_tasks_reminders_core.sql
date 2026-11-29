@@ -102,6 +102,32 @@ create table public.task_events (
 );
 create index task_events_task_created_idx on public.task_events(business_id,task_id,created_at desc);
 
+create or replace function private.user_has_business_permission(
+ p_business_id uuid,p_user_id uuid,p_permission_key text,p_branch_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $user_task_permission$
+ select exists(
+  select 1
+  from public.business_members bm
+  join public.member_role_assignments mra
+   on mra.business_id=bm.business_id and mra.user_id=bm.user_id and mra.status='active'
+  join public.roles r
+   on r.business_id=mra.business_id and r.id=mra.role_id and r.status='active'
+  join public.role_permissions rp
+   on rp.business_id=r.business_id and rp.role_id=r.id and rp.permission_key=p_permission_key
+  where bm.business_id=p_business_id and bm.user_id=p_user_id and bm.status='active'
+   and ((p_branch_id is null and mra.branch_id is null)
+    or (p_branch_id is not null and (mra.branch_id is null or mra.branch_id=p_branch_id)))
+ );
+$user_task_permission$;
+revoke all on function private.user_has_business_permission(uuid,uuid,text,uuid)
+ from public,anon,authenticated;
+
 create or replace function private.guard_task_changes()
 returns trigger
 language plpgsql
@@ -120,9 +146,8 @@ begin
    if not private.has_business_permission(new.business_id,'tasks.assign',new.branch_id) then
     raise exception 'Task assignment permission required' using errcode='42501';
    end if;
-   if not exists(select 1 from public.business_members bm
-     where bm.business_id=new.business_id and bm.user_id=new.assignee_user_id and bm.status='active') then
-    raise exception 'Task assignee must be an active business member' using errcode='23514';
+   if not private.user_has_business_permission(new.business_id,new.assignee_user_id,'tasks.read',new.branch_id) then
+    raise exception 'Task assignee must be an active member with task read access' using errcode='23514';
    end if;
   end if;
  else
@@ -160,11 +185,10 @@ begin
    if not private.has_business_permission(new.business_id,'tasks.assign',new.branch_id) then
     raise exception 'Task assignment permission required' using errcode='42501';
    end if;
-   if new.assignee_user_id is not null and not exists(
-    select 1 from public.business_members bm
-    where bm.business_id=new.business_id and bm.user_id=new.assignee_user_id and bm.status='active'
+   if new.assignee_user_id is not null and not private.user_has_business_permission(
+    new.business_id,new.assignee_user_id,'tasks.read',new.branch_id
    ) then
-    raise exception 'Task assignee must be an active business member' using errcode='23514';
+    raise exception 'Task assignee must be an active member with task read access' using errcode='23514';
    end if;
   end if;
 
