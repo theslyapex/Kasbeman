@@ -745,3 +745,19 @@ h1 span {
 
 .notification-indicator-link { display:inline-flex; align-items:center; gap:7px; }
 .notification-unread-badge { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:rgba(0,216,232,.16); color:var(--cyan); font-size:10px; font-weight:800; line-height:1; }
+
+
+/* Tasks and reminders */
+.task-layout { align-items: start; }
+.task-create-card { margin-bottom: 18px; }
+.task-meta-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:18px 0; }
+.task-meta-grid > div { display:flex; flex-direction:column; gap:5px; padding:12px; border:1px solid rgba(145,161,184,.16); border-radius:12px; background:rgba(7,20,38,.36); min-width:0; }
+.task-meta-grid small { color:var(--muted); font-size:11px; }
+.task-meta-grid strong { font-size:12px; overflow-wrap:anywhere; }
+.task-edit-form { display:grid; gap:12px; padding:16px; margin:14px 0; border:1px solid rgba(0,216,232,.16); border-radius:14px; background:rgba(0,216,232,.035); }
+.task-edit-form .ticket-form-grid { margin-top:0; }
+.task-workspace .ticket-item-bottom small:first-child { color:var(--cyan); }
+@media (max-width: 760px) {
+ .task-meta-grid { grid-template-columns:1fr 1fr; }
+ .task-layout { grid-template-columns:1fr !important; }
+}
