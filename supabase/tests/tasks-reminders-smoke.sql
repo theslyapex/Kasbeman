@@ -16,6 +16,7 @@ VALUES
   '10000000-0000-4000-8000-000000000002',:'customer_id'::uuid,:'primary_ticket_id'::uuid,
   now()-interval '1 minute',now()-interval '2 minutes',auth.uid())
 RETURNING id AS primary_task_id \gset
+SELECT set_config('kasbeman.test_primary_task_id', :'primary_task_id', false);
 
 DO $task_owner_scope$
 BEGIN
