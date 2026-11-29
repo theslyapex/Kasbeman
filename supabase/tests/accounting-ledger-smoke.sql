@@ -54,14 +54,39 @@ BEGIN
 END
 $accounting_test$;
 
+INSERT INTO public.accounting_accounts
+  (business_id, account_code, name, account_type, normal_balance, created_by)
+VALUES
+  (current_setting('kasbeman.accounting_business_id')::uuid, '9000', 'حساب آزمایشی والد', 'asset', 'debit', auth.uid())
+RETURNING id AS test_parent_account_id \gset
+
+INSERT INTO public.accounting_accounts
+  (business_id, parent_id, account_code, name, account_type, normal_balance, created_by)
+VALUES
+  (current_setting('kasbeman.accounting_business_id')::uuid, :'test_parent_account_id'::uuid, '9010', 'حساب آزمایشی فرزند', 'asset', 'debit', auth.uid())
+RETURNING id AS test_child_account_id \gset
+
+DO $accounting_test$
+BEGIN
+  BEGIN
+    UPDATE public.accounting_accounts
+    SET parent_id = :'test_child_account_id'::uuid
+    WHERE id = :'test_parent_account_id'::uuid;
+    RAISE EXCEPTION 'A circular account hierarchy was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END
+$accounting_test$;
+
 SELECT public.create_accounting_journal_draft(
   :'business_id'::uuid,
   'ACC-CI-001',
   current_date,
   'سند آزمایشی نامتوازن',
   jsonb_build_array(
-    jsonb_build_object('account_id', :'cash_account_id'::uuid, 'debit', 100, 'credit', 0, 'description', 'بدهکار آزمایشی'),
-    jsonb_build_object('account_id', :'capital_account_id'::uuid, 'debit', 0, 'credit', 90, 'description', 'بستانکار آزمایشی')
+    jsonb_build_object('account_id', :'cash_account_id'::uuid, 'debit', '100.25', 'credit', '0', 'description', 'بدهکار آزمایشی'),
+    jsonb_build_object('account_id', :'capital_account_id'::uuid, 'debit', '0', 'credit', '90.15', 'description', 'بستانکار آزمایشی')
   )
 ) AS journal_entry_id \gset
 
@@ -96,7 +121,7 @@ VALUES (
   current_setting('kasbeman.accounting_payable_account_id')::uuid,
   'تکمیل تراز سند',
   0,
-  10
+  10.10
 );
 
 SELECT public.post_accounting_journal_entry(
@@ -117,7 +142,7 @@ BEGIN
   FROM public.accounting_journal_lines
   WHERE journal_entry_id = current_setting('kasbeman.accounting_entry_id')::uuid;
 
-  IF v_status <> 'posted' OR v_debit <> 100 OR v_credit <> 100 THEN
+  IF v_status <> 'posted' OR v_debit <> 100.25 OR v_credit <> 100.25 THEN
     RAISE EXCEPTION 'Balanced journal did not post with matching debit and credit totals';
   END IF;
 
@@ -150,6 +175,12 @@ BEGIN
       WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid
         AND journal_entry_id = current_setting('kasbeman.accounting_entry_id')::uuid) < 4 THEN
     RAISE EXCEPTION 'Accounting journal audit events were not recorded';
+  END IF;
+
+  IF (SELECT count(*) FROM private.accounting_audit_log
+      WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid
+        AND entity_type = 'accounting_accounts') < 14 THEN
+    RAISE EXCEPTION 'Accounting chart changes were not audited';
   END IF;
 END
 $accounting_test$;
