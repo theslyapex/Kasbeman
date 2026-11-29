@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "batch_id": "tax-law-upload-2026-11-29-01",
+  "received_at": "2026-11-29T14:50:41Z",
+  "intake_status": "candidate_only",
+  "source_classification": "user_uploaded_origin_unverified",
+  "publication_allowed": false,
+  "extraction_method": "pdftotext -layout; manual spot-check against rendered PDF pages",
+  "documents": [
+    {
+      "file_name": "قانون مالیات مستقیم (1).pdf",
+      "document_type": "direct_tax_law",
+      "title": "قانون مالیات‌های مستقیم",
+      "stated_consolidation_date": "1394/04/31",
+      "page_count": 104,
+      "file_size_bytes": 2003095,
+      "sha256": "4110e1c81152353e24b2676e991296ac69a45cc4c736f4e27cd81a1e3b299528",
+      "pdf_metadata": {
+        "title": "قانون مالیات های مستقیم با اصلاحات 31/4/1394",
+        "author": "zamani-f",
+        "creation_date": "2016-05-08",
+        "modification_date": "2016-05-09"
+      },
+      "provenance": "No direct official source URL supplied; PDF metadata identifies a non-institutional author string.",
+      "assessment": "Historical consolidation through 1394/04/31 only. Must not be presented as the current consolidated law without checking all subsequent amendments.",
+      "status": "needs_official_origin_and_amendment_verification"
+    },
+    {
+      "file_name": "قانون مالیات بر ارزش افزوده (1) (1).pdf",
+      "document_type": "vat_law",
+      "title": "قانون مالیات بر ارزش افزوده",
+      "stated_adoption_date": "1400/03/02",
+      "page_count": 40,
+      "file_size_bytes": 642018,
+      "sha256": "df9c665154d62608fa8fb2bf32e4c583d98d095bbdb3d6dd1743f1a19c09fd77",
+      "pdf_metadata": {
+        "author": "Alieh Amjadi",
+        "creation_date": "2021-07-12",
+        "modification_date": "2021-07-12"
+      },
+      "provenance": "No official URL supplied. The PDF footer contains promotional references to the non-governmental website/Telegram/Instagram channels of Ekhtebar.",
+      "assessment": "Treat as a secondary-hosted copy of the base law, not proof of official publication or current consolidated text.",
+      "status": "needs_official_origin_and_amendment_verification"
+    },
+    {
+      "file_name": "1-متن کامل قانون پایانه های فروشگاهی و سامانه مؤدیان.pdf",
+      "document_type": "taxpayer_system_law",
+      "title": "قانون پایانه‌های فروشگاهی و سامانه مؤدیان",
+      "stated_adoption_date": "1398/07/21",
+      "stated_promulgation_date": "1398/08/11",
+      "stated_promulgation_number": "113/62897",
+      "page_count": 10,
+      "file_size_bytes": 223886,
+      "sha256": "7cb1f3c4c3be81ddd9695f32c54b55391f92efb67265548dde625f45e81fea63",
+      "pdf_metadata": {
+        "creation_date": "2020-06-18",
+        "modification_date": "2020-06-18"
+      },
+      "provenance": "No exact official source URL or issuing-site capture supplied.",
+      "assessment": "The PDF states the adoption and promulgation details above, but appears to be the base-law text; subsequent amendments and effective dates are not established by this file alone.",
+      "status": "needs_official_origin_and_amendment_verification"
+    },
+    {
+      "file_name": "سند-ویژگی-ها-و-مشخصات-فنی-پایانه-فروشگاهی.حافظه-مالیاتی.pdf",
+      "document_type": "technical_specification",
+      "title": "سند ویژگی‌ها و مشخصات فنی پایانه فروشگاهی ـ حافظه مالیاتی",
+      "issuing_body_as_printed": "مرکز تنظیم مقررات نظام پایانه‌های فروشگاهی و سامانه مؤدیان",
+      "document_identifier": "RC_TXME.RD_V2",
+      "stated_date": "خرداد 1401",
+      "page_count": 12,
+      "file_size_bytes": 716855,
+      "sha256": "a992cbf882c172951b481e66503d4968706fa9a5702e486cae87b1035587589c",
+      "pdf_metadata": {
+        "author": "asma ghasri",
+        "creation_date": "2022-08-06",
+        "modification_date": "2022-08-06"
+      },
+      "provenance": "Issuing body, identifier and date are printed on the cover, but no direct official URL, revision history or official download record was supplied.",
+      "assessment": "Potentially an official technical document; origin, approval status, superseding revisions and current applicability still require confirmation.",
+      "status": "needs_official_origin_revision_and_applicability_verification"
+    }
+  ],
+  "next_checks": [
+    "Obtain or locate the exact direct official URL for each source file.",
+    "Verify the PDF bytes or document identifier against the issuing authority's publication.",
+    "Identify all amendments, corrigenda, repeals and effective-date changes through the official portals.",
+    "Compare extracted text with the page images, especially numerals, tables, article references and Persian dates.",
+    "Only after independent review, create verified versions and publish them to the tax center."
+  ]
+}
