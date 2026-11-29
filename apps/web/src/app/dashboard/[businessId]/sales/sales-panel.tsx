@@ -23,6 +23,7 @@ export function SalesPanel(props: {
   const [busy, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
   const [paymentSaleId, setPaymentSaleId] = useState<string | null>(null);
+  const [paymentIdempotencyKey, setPaymentIdempotencyKey] = useState<string | null>(null);
   const [branchId, setBranchId] = useState(props.branches[0]?.id ?? "");
   const [warehouseId, setWarehouseId] = useState(props.warehouses.find(w => w.branch_id === (props.branches[0]?.id ?? "") && w.status === "active")?.id ?? "");
   const [items, setItems] = useState<DraftItem[]>([{ productId: "", quantity: "1", discount: "0", tax: "0" }]);
@@ -86,11 +87,11 @@ export function SalesPanel(props: {
       const response = await recordCustomerReceiptAction({
         businessId: props.businessId, saleId, amount: Number(data.get("amount")),
         paymentMethod: String(data.get("paymentMethod")),
-        idempotencyKey: crypto.randomUUID(), reference: String(data.get("reference") ?? ""),
+        idempotencyKey: paymentIdempotencyKey ?? crypto.randomUUID(), reference: String(data.get("reference") ?? ""),
         notes: String(data.get("notes") ?? ""),
       });
       setResult(response);
-      if (response.notice) { setPaymentSaleId(null); router.refresh(); }
+      if (response.notice) { setPaymentSaleId(null); setPaymentIdempotencyKey(null); router.refresh(); }
     });
   }
 
@@ -153,7 +154,7 @@ export function SalesPanel(props: {
             <span>دریافتی: <strong>{money(Number(balances.get(s.id)?.total_received ?? 0))}</strong></span>
             <span>مانده: <strong>{money(Number(balances.get(s.id)?.balance_due ?? s.grand_total))}</strong></span>
           </div>
-          {props.canManagePayments && Number(balances.get(s.id)?.balance_due ?? s.grand_total) > 0 ? <button className="signout-button" type="button" onClick={() => setPaymentSaleId(v => v === s.id ? null : s.id)}>ثبت دریافت وجه</button> : null}
+          {props.canManagePayments && Number(balances.get(s.id)?.balance_due ?? s.grand_total) > 0 ? <button className="signout-button" type="button" onClick={() => { setPaymentSaleId(v => v === s.id ? null : s.id); setPaymentIdempotencyKey(crypto.randomUUID()); }}>ثبت دریافت وجه</button> : null}
           {paymentSaleId === s.id && props.canManagePayments ? <form className="receipt-form" onSubmit={e => submitReceipt(e, s.id)}>
             <label className="field"><span>مبلغ دریافتی (ریال)</span><input name="amount" type="number" min="0.01" step="0.01" max={Number(balances.get(s.id)?.balance_due ?? s.grand_total)} required /></label>
             <label className="field"><span>روش پرداخت</span><select name="paymentMethod" defaultValue="cash"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option><option value="bank_transfer">انتقال بانکی</option><option value="cheque">چک</option><option value="other">سایر</option></select></label>
