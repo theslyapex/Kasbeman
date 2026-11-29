@@ -1,7 +1,8 @@
 "use client";
 
 type Sale = { id:string; sale_number:string; branch_id:string; warehouse_id:string; status:string; subtotal:number; discount_total:number; tax_total:number; grand_total:number; created_at:string };
-type Item = { sale_id:string; product_name_snapshot:string; quantity:number; line_total:number };
+type Item = { id:string; sale_id:string; product_name_snapshot:string; quantity:number; unit_price:number; discount_amount:number; tax_amount:number; line_total:number };
+type CostSnapshot = { sale_item_id:string; unit_cost:number };
 type Receipt = { id:string; sale_id:string; amount:number; received_at:string };
 type Reversal = { receipt_id:string; amount:number; reversed_at:string };
 type Balance = { sale_id:string; balance_due:number };
@@ -11,8 +12,8 @@ type Movement = { movement_type:string; quantity:number; from_branch_id:string|n
 
 export function ReportsPanel(props: {
   businessId:string; from:string; to:string; rangeValid:boolean;
-  canSales:boolean; canFinance:boolean; canInventory:boolean; canExport:boolean;
-  sales:Sale[]; items:Item[]; receipts:Receipt[]; reversals:Reversal[]; balances:Balance[];
+  canSales:boolean; canFinance:boolean; canCosts:boolean; canInventory:boolean; canExport:boolean;
+  sales:Sale[]; items:Item[]; costSnapshots:CostSnapshot[]; receipts:Receipt[]; reversals:Reversal[]; balances:Balance[];
   branches:Branch[]; warehouses:Warehouse[]; movements:Movement[];
 }) {
   const fmt = (n:number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(n);
@@ -22,6 +23,25 @@ export function ReportsPanel(props: {
   const cancelled = props.sales.filter(s => s.status === "cancelled");
   const grossSales = confirmed.reduce((sum,s) => sum + Number(s.grand_total),0);
   const discounts = confirmed.reduce((sum,s) => sum + Number(s.discount_total),0);
+  const costByItem = new Map(props.costSnapshots.map(snapshot => [snapshot.sale_item_id, Number(snapshot.unit_cost)]));
+  const costedItems = props.items.filter(item => costByItem.has(item.id));
+  const missingCostItems = props.items.length - costedItems.length;
+  const totalCost = costedItems.reduce((sum,item) => sum + Number(item.quantity) * (costByItem.get(item.id) ?? 0), 0);
+  const grossProfit = costedItems.reduce((sum,item) =>
+    sum + Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount) -
+      Number(item.quantity) * (costByItem.get(item.id) ?? 0), 0);
+  const costCoverageComplete = props.items.length > 0 && missingCostItems === 0;
+  const grossMarginPercent = costCoverageComplete && grossSales > 0
+    ? (grossProfit / (grossSales - confirmed.reduce((sum,s) => sum + Number(s.tax_total),0))) * 100
+    : null;
+  const productProfit = new Map<string,{cost:number;profit:number;revenue:number}>();
+  for (const item of costedItems) {
+    const cost = Number(item.quantity) * (costByItem.get(item.id) ?? 0);
+    const revenue = Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount);
+    const row = productProfit.get(item.product_name_snapshot) ?? {cost:0,profit:0,revenue:0};
+    row.cost += cost; row.profit += revenue - cost; row.revenue += revenue;
+    productProfit.set(item.product_name_snapshot,row);
+  }
   const netReceived = props.receipts.reduce((sum,r) => sum + Number(r.amount),0) -
     props.reversals.reduce((sum,r) => sum + Number(r.amount),0);
   const reversedIds = new Set(props.reversals.map(r => r.receipt_id));
@@ -74,6 +94,12 @@ export function ReportsPanel(props: {
       for (const [id,value] of warehouseSales) rows.push(["عملکرد انبار",warehouseName.get(id) ?? "انبار",String(value.total),"ریال"]);
     }
     if (props.canFinance) { rows.push(["مالی","دریافتی خالص بازه",String(netReceived),"ریال"]); rows.push(["مالی","مانده مطالبات",String(outstandingBalance),"ریال"]); }
+    if (props.canCosts && costCoverageComplete) {
+      rows.push(["سود و زیان","بهای تمام‌شده فروش",String(totalCost),"ریال"]);
+      rows.push(["سود و زیان","سود ناخالص",String(grossProfit),"ریال"]);
+      rows.push(["سود و زیان","حاشیه سود ناخالص",String(grossMarginPercent ?? 0),"درصد"]);
+      for (const [name,value] of productProfit) rows.push(["سود کالا",name,String(value.profit),"ریال"]);
+    }
     if (props.canInventory) {
       rows.push(["انبار","ورودی",String(movementSummary.in),"واحد کالا"]);
       rows.push(["انبار","خروجی",String(movementSummary.out),"واحد کالا"]);
@@ -122,6 +148,19 @@ export function ReportsPanel(props: {
         {!warehouseSales.size ? <tr><td colSpan={3}>داده‌ای موجود نیست.</td></tr> : null}
       </tbody></table></div></section>
     </> : <p className="form-message">مجوز مشاهده فاکتورها را ندارید؛ بخش فروش نمایش داده نمی‌شود.</p>}
+    {props.canCosts ? <section className="team-card reports-card">
+      <h2>سود و زیان ناخالص تاریخی</h2>
+      {costCoverageComplete ? <>
+        <div className="overview-stats reports-stats">
+          <article className="overview-stat"><span>بهای تمام‌شده فروش</span><strong>{money(totalCost)}</strong><small>بر اساس snapshot زمان تأیید</small></article>
+          <article className="overview-stat"><span>سود ناخالص</span><strong>{money(grossProfit)}</strong><small>فروش بدون مالیات منهای بهای تمام‌شده</small></article>
+          <article className="overview-stat"><span>حاشیه سود ناخالص</span><strong>{fmt(grossMarginPercent ?? 0)}٪</strong><small>نسبت سود به فروش بدون مالیات</small></article>
+        </div>
+        <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>کالا / خدمت</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
+          {[...productProfit.entries()].sort((a,b)=>b[1].profit-a[1].profit).map(([name,value])=><tr key={name}><td>{name}</td><td>{money(value.cost)}</td><td>{money(value.profit)}</td></tr>)}
+        </tbody></table></div>
+      </> : <p className="form-message">محاسبه کامل سود ممکن نیست: {fmt(missingCostItems)} قلم از فروش‌های این بازه فاقد بهای تمام‌شده تاریخی است. برای جلوگیری از گزارش گمراه‌کننده، جمع سود نمایش داده نمی‌شود.</p>}
+    </section> : <p className="form-message">برای مشاهده بهای تمام‌شده و سود ناخالص، مجوز مستقل مالی لازم است.</p>}
     {props.canFinance ? <section className="overview-stats reports-stats">
       <article className="overview-stat"><span>دریافتی خالص</span><strong>{money(netReceived)}</strong><small>دریافت‌ها منهای برگشت‌ها در بازه</small></article>
       <article className="overview-stat"><span>دریافت‌های ثبت‌شده</span><strong>{fmt(props.receipts.length)}</strong><small>تعداد تراکنش‌ها</small></article>
@@ -134,6 +173,6 @@ export function ReportsPanel(props: {
       <article className="overview-stat"><span>انتقال بین انبارها</span><strong>{fmt(movementSummary.transfer)}</strong><small>مجموع تعداد کالا</small></article>
       <article className="overview-stat"><span>تعداد گردش‌ها</span><strong>{fmt(props.movements.length)}</strong><small>در بازه انتخابی</small></article>
     </section> : <p className="form-message">مجوز مشاهده موجودی را ندارید؛ گزارش گردش انبار پنهان است.</p>}
-    <p className="reports-note">سود ناخالص تاریخی در این نسخه محاسبه نمی‌شود؛ ساختار فعلی بهای تمام‌شده را هنگام فروش به‌صورت snapshot ذخیره نمی‌کند و استفاده از قیمت خرید امروز برای فروش گذشته می‌تواند نتیجه گمراه‌کننده بدهد.</p>
+    <p className="reports-note">سود ناخالص فقط زمانی نمایش داده می‌شود که تمام اقلام فروش بازه دارای snapshot معتبر باشند. مالیات از درآمد مبنای حاشیه سود کنار گذاشته شده است؛ ارقام فروش و هزینه با واحد پول ثبت‌شده کسب‌وکار نمایش داده می‌شوند.</p>
   </div>;
 }
