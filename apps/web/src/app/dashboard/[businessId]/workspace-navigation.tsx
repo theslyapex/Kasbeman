@@ -5,7 +5,7 @@ import { NotificationsIndicator } from "./notifications-indicator";
 
 type WorkspaceNavigationProps = {
   businessId: string;
-  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search" | "notifications" | "tasks" | "purchasing" | "accounting";
+  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search" | "notifications" | "tasks" | "purchasing" | "accounting" | "tax-center";
 };
 
 const items = [
@@ -19,6 +19,7 @@ const items = [
   { key: "sales", label: "فروش و فاکتورها", suffix: "/sales" },
   { key: "purchasing", label: "تأمین‌کنندگان و خرید", suffix: "/purchasing" },
   { key: "accounting", label: "حسابداری", suffix: "/accounting" },
+  { key: "tax-center", label: "مرکز قوانین مالیاتی", suffix: "/tax-center" },
   { key: "reports", label: "گزارش‌ها", suffix: "/reports" },
   { key: "settings", label: "تنظیمات کسب‌وکار", suffix: "/settings" },
   { key: "search", label: "جست‌وجوی سراسری", suffix: "/search" },
