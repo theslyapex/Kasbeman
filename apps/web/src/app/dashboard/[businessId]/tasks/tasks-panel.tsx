@@ -14,11 +14,11 @@ const dateValue=(value:string|null)=>{if(!value)return "";const d=new Date(value
 const toIso=(value:FormDataEntryValue|null)=>{const s=String(value??"");return s?new Date(s).toISOString():"";};
 const dateLabel=(value:string|null)=>value?new Date(value).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"}):"بدون موعد";
 
-export function TasksPanel(props:{businessId:string;tasks:Task[];branches:Branch[];members:Member[];customers:Customer[];globalPermissions:string[];branchPermissions:Record<string,string[]>;userId:string}){
+export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:Task[];branches:Branch[];members:Member[];customers:Customer[];globalPermissions:string[];branchPermissions:Record<string,string[]>;userId:string}){
  const router=useRouter();
  const [busy,startTransition]=useTransition();
  const [result,setResult]=useState<TaskActionResult>({});
- const [selectedId,setSelectedId]=useState<string|null>(props.tasks[0]?.id??null);
+ const [selectedId,setSelectedId]=useState<string|null>(props.initialTaskId&&props.tasks.some(t=>t.id===props.initialTaskId)?props.initialTaskId:props.tasks[0]?.id??null);
  const [filter,setFilter]=useState("all");
  const [query,setQuery]=useState("");
  const [showCreate,setShowCreate]=useState(false);
