@@ -86,6 +86,17 @@ void main() {
       await tester.tap(find.text('امروز'));
       await tester.pumpAndSettle();
       expect(find.text('برای این روز وظیفه زمان‌بندی‌شده‌ای وجود ندارد.'), findsOneWidget);
+      await tester.pageBack();
+      await _pumpUntilVisible(tester, find.text('تأمین‌کنندگان و خرید'));
+      final purchasingEntry = find.text('تأمین‌کنندگان و خرید');
+      await tester.ensureVisible(purchasingEntry);
+      await tester.tap(purchasingEntry);
+      await _pumpUntilVisible(tester, find.text('سفارش‌های خرید'));
+      expect(find.text('تأمین‌کنندگان'), findsOneWidget);
+      expect(find.text('سفارش‌های خرید'), findsOneWidget);
+      await tester.tap(find.text('سفارش‌های خرید'));
+      await tester.pumpAndSettle();
+      expect(find.text('هنوز سفارش خریدی ثبت نشده است.'), findsOneWidget);
 
       final signOutButton = find.byTooltip('خروج از حساب');
       await tester.tap(signOutButton);
