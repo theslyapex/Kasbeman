@@ -246,7 +246,10 @@ declare
   v_parent_active boolean;
 begin
   if tg_op = 'INSERT' then
-    if new.created_by is distinct from (select auth.uid()) then
+    -- Authenticated client inserts must be attributed to the active user.
+    -- Trusted migration/seed execution may run without an end-user JWT.
+    if (select auth.uid()) is not null
+       and new.created_by is distinct from (select auth.uid()) then
       raise exception 'Accounting account creator must match the authenticated user'
         using errcode = '42501';
     end if;
