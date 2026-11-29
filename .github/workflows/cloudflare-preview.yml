@@ -50,7 +50,7 @@ jobs:
 
       - name: Initialize vinext for Cloudflare
         working-directory: apps/web
-        run: pnpm dlx vinext init --platform=cloudflare --name=kasbeman --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-warm-cache
+        run: pnpm dlx vinext init --platform=cloudflare --name=kasbeman-preview --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-warm-cache
 
       - name: Resolve generated workspace dependencies
         run: pnpm install --no-frozen-lockfile
@@ -63,4 +63,4 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_SITE_URL: "https://kasbeman.ashamsodini7979.workers.dev"
-        run: pnpm dlx @vinext/cloudflare deploy --preview
+        run: pnpm dlx @vinext/cloudflare deploy
