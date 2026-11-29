@@ -258,18 +258,33 @@ export default async function TaxCenterPage({
         </div>
         <div className="overview-module-grid">
           <article className="overview-module">
-            <h3>سازمان امور مالیاتی کشور</h3>
-            <p>درگاه رسمی سازمان برای اطلاعیه‌ها، بخشنامه‌ها و دستورالعمل‌های مالیاتی.</p>
-            <a className="overview-module-link" href="https://www.intamedia.ir/" target="_blank" rel="noopener noreferrer">ورود به پایگاه سازمان ↗</a>
+            <h3>اینتامدیا · سازمان امور مالیاتی</h3>
+            <p>اطلاعیه‌ها، بخشنامه‌ها، دستورالعمل‌ها و مستندات اجرایی رسمی سازمان.</p>
+            <a className="overview-module-link" href="https://www.intamedia.ir/" target="_blank" rel="noopener noreferrer">ورود به اینتامدیا ↗</a>
+          </article>
+          <article className="overview-module">
+            <h3>درگاه سازمان امور مالیاتی</h3>
+            <p>درگاه رسمی خدمات و اطلاع‌رسانی سازمان امور مالیاتی کشور.</p>
+            <a className="overview-module-link" href="https://tax.gov.ir/" target="_blank" rel="noopener noreferrer">ورود به درگاه سازمان ↗</a>
+          </article>
+          <article className="overview-module">
+            <h3>سامانه مؤدیان</h3>
+            <p>درگاه رسمی سامانه مؤدیان؛ فقط مستندات عمومی و قابل ارجاع مبنای ثبت قرار می‌گیرند.</p>
+            <a className="overview-module-link" href="https://tp.tax.gov.ir/" target="_blank" rel="noopener noreferrer">ورود به سامانه مؤدیان ↗</a>
           </article>
           <article className="overview-module">
             <h3>سامانه ملی قوانین و مقررات</h3>
-            <p>مرجع دولتی برای بررسی متن و وضعیت اعتبار قوانین و مقررات.</p>
+            <p>برای بازیابی متن قوانین و مقررات و بررسی وضعیت اعتبار آن‌ها.</p>
             <a className="overview-module-link" href="https://qavanin.ir/" target="_blank" rel="noopener noreferrer">ورود به سامانه قوانین ↗</a>
           </article>
           <article className="overview-module">
-            <h3>راهنمای مطالعه</h3>
-            <p>خلاصه‌های آموزشی، متن رسمی و تفسیر کارشناسی باید جداگانه و با برچسب روشن نگهداری شوند.</p>
+            <h3>روزنامه رسمی جمهوری اسلامی ایران</h3>
+            <p>برای تطبیق متن منتشرشده، شماره و تاریخ انتشار رسمی قوانین و مقررات.</p>
+            <a className="overview-module-link" href="https://rrk.ir/" target="_blank" rel="noopener noreferrer">ورود به روزنامه رسمی ↗</a>
+          </article>
+          <article className="overview-module">
+            <h3>راهنمای اعتبار محتوا</h3>
+            <p>متن رسمی، خلاصه آموزشی و تفسیر کارشناسی جداگانه نگهداری می‌شوند. نسخه‌ای که منبع اولیه و تاریخ اعتبارش تأیید نشده باشد منتشر نمی‌شود.</p>
             <p className="overview-footnote">توضیح آموزشی جایگزین متن لازم‌الاجرا یا مشاوره تخصصی مالیاتی نیست.</p>
           </article>
         </div>
