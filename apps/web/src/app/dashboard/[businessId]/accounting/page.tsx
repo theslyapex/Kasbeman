@@ -41,7 +41,7 @@ export default async function BusinessAccountingPage({
   if (permissionsError) throw new Error("دریافت مجوزهای حسابداری انجام نشد.");
 
   const permissions = new Set((rolePermissions ?? []).map((permission) => permission.permission_key));
-  const canReadAccounts = permissions.has("finance.accounts.read") || permissions.has("finance.accounts.manage");
+  const canReadAccounts = permissions.has("finance.accounts.read") || permissions.has("finance.accounts.manage") || permissions.has("finance.journals.manage") || permissions.has("finance.journals.post");
   const canManage = permissions.has("finance.journals.manage");
   const canPost = permissions.has("finance.journals.post");
   const canRead = permissions.has("finance.journals.read") || canManage || canPost;
