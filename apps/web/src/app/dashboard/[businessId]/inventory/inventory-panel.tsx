@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createStockMovementAction, type StockMovementResult } from "@/app/actions/inventory";
+import { createStockMovementAction, createWarehouseAction, setWarehouseActiveAction, type StockMovementResult } from "@/app/actions/inventory";
 
 type Branch = { id: string; name: string };
 type Warehouse = { id: string; branch_id: string; name: string; code: string };
@@ -12,11 +12,12 @@ type Movement = { id: string; movement_type: "in" | "out" | "transfer"; quantity
 
 export function InventoryPanel(props: {
   businessId: string; branches: Branch[]; warehouses: Warehouse[]; products: Product[];
-  balances: Balance[]; movements: Movement[]; canRead: boolean; canManage: boolean;
+  balances: Balance[]; movements: Movement[]; canRead: boolean; canManage: boolean; canManageWarehouses: boolean;
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
+  const [showWarehouseForm, setShowWarehouseForm] = useState(false);
   const [kind, setKind] = useState<"in" | "out" | "transfer">("in");
   const [branchId, setBranchId] = useState(props.branches[0]?.id ?? "");
   const [warehouseId, setWarehouseId] = useState("");
@@ -37,6 +38,17 @@ export function InventoryPanel(props: {
   const warehouseMap = new Map(props.warehouses.map(w => [w.id, w]));
   const fmt = (n: number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 3 }).format(n);
   const date = (v: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(v));
+
+  function submitWarehouse(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const input = { businessId: props.businessId, branchId: String(data.get("branchId") ?? ""), name: String(data.get("name") ?? ""), code: String(data.get("code") ?? "") };
+    startTransition(async () => { const response = await createWarehouseAction(input); setResult(response); if (response.notice) { setShowWarehouseForm(false); router.refresh(); } });
+  }
+
+  function toggleWarehouse(warehouse: Warehouse, active: boolean) {
+    startTransition(async () => { const response = await setWarehouseActiveAction({ businessId: props.businessId, warehouseId: warehouse.id, active }); setResult(response); if (response.notice) router.refresh(); });
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,6 +78,20 @@ export function InventoryPanel(props: {
       <div><strong>{visibleBalances.length.toLocaleString("fa-IR")} ردیف موجودی</strong><span> · مانده به تفکیک انبار و کالا</span></div>
       {props.canManage ? <button className="form-submit compact-submit" type="button" onClick={() => setShowForm(v => !v)}>{showForm ? "بستن فرم" : "+ ثبت گردش موجودی"}</button> : null}
     </section>
+    {props.canManageWarehouses ? <section className="team-card customer-list-card">
+      <div className="customer-list-heading"><div><h2>مدیریت انبارها</h2><p>هر انبار به یک شعبه متصل است؛ برای هر شعبه یک انبار اصلی پیش‌فرض وجود دارد</p></div>
+        <button className="form-submit compact-submit" type="button" onClick={() => setShowWarehouseForm(v => !v)}>{showWarehouseForm ? "بستن" : "+ انبار جدید"}</button></div>
+      {showWarehouseForm ? <form className="customer-form" onSubmit={submitWarehouse}><div className="customer-fields">
+        <label className="field"><span>شعبه</span><select name="branchId" required>{props.branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label className="field"><span>نام انبار</span><input name="name" minLength={2} maxLength={120} required /></label>
+        <label className="field"><span>کد انبار (لاتین)</span><input name="code" dir="ltr" pattern="[A-Za-z0-9_-]{2,24}" maxLength={24} required /></label>
+      </div><button className="form-submit" type="submit" disabled={busy || props.branches.length === 0}>{busy ? "در حال ثبت..." : "ایجاد انبار"}</button></form> : null}
+      <div className="product-list">{props.warehouses.map(w => <article className="product-row" key={w.id}>
+        <div className="product-main"><strong>{w.name}{w.is_default ? " · انبار پیش‌فرض" : ""}</strong><span>{props.branches.find(b => b.id === w.branch_id)?.name ?? "شعبه"} · {w.code}</span></div>
+        <div className="team-actions"><span className="customer-status">{w.status === "active" ? "فعال" : "غیرفعال"}</span>
+          {!w.is_default ? <button className="signout-button" type="button" disabled={busy} onClick={() => toggleWarehouse(w, w.status !== "active")}>{w.status === "active" ? "غیرفعال‌سازی" : "فعال‌سازی"}</button> : null}</div>
+      </article>)}</div>
+    </section> : null}
     {showForm && props.canManage ? <section className="team-card customer-form-card">
       <h2>ثبت ورود، خروج یا انتقال</h2>
       <form className="customer-form" onSubmit={submit}>
