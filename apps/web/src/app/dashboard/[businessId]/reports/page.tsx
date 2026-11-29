@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "گزارش‌های مدیریتی" };
 
 type SearchParams = { from?: string; to?: string };
-const isoDate = (value: string | undefined) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+const isoDate = (value: string | undefined) => {
+  if (!value || value.length !== 10 || value[4] !== "-" || value[7] !== "-") return null;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? null : value;
+};
 
 export default async function BusinessReportsPage({
   params, searchParams,
