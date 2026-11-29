@@ -147,7 +147,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            cd apps/mobile && flutter drive --driver=test_driver/integration_test.dart --target=integration_test/local_supabase_e2e_test.dart \
+            cd apps/mobile
+            flutter test integration_test/local_supabase_e2e_test.dart -d emulator-5554 \
               --dart-define=SUPABASE_URL="$SUPABASE_E2E_URL" \
               --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_E2E_KEY"
 
