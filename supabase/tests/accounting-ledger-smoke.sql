@@ -43,14 +43,16 @@ SELECT id AS capital_account_id
 FROM public.accounting_accounts
 WHERE business_id = :'business_id'::uuid AND account_code = '3010' \gset
 
-DO $$
+SELECT set_config('kasbeman.accounting_business_id', :'business_id', false);
+
+DO $
 BEGIN
   IF (SELECT count(*) FROM public.accounting_accounts
-      WHERE business_id = current_setting('request.jwt.claim.sub')::uuid) > 0 THEN
-    RAISE EXCEPTION 'Business ID/user ID confusion in chart seed test';
+      WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid) <> 12 THEN
+    RAISE EXCEPTION 'Default chart of accounts was not seeded with all expected accounts';
   END IF;
 END
-$$;
+$;
 
 SELECT public.create_accounting_journal_draft(
   :'business_id'::uuid,
@@ -63,7 +65,6 @@ SELECT public.create_accounting_journal_draft(
   )
 ) AS journal_entry_id \gset
 
-SELECT set_config('kasbeman.accounting_business_id', :'business_id', false);
 SELECT set_config('kasbeman.accounting_entry_id', :'journal_entry_id', false);
 SELECT set_config('kasbeman.accounting_cash_account_id', :'cash_account_id', false);
 SELECT set_config('kasbeman.accounting_payable_account_id', :'payable_account_id', false);
