@@ -29,8 +29,8 @@ type JournalLine = {
   line_number: number;
   account_id: string;
   description: string | null;
-  debit: number;
-  credit: number;
+  debit: number | string;
+  credit: number | string;
 };
 type DraftLine = { accountId: string; description: string; debit: string; credit: string };
 
@@ -45,6 +45,31 @@ type Props = {
 };
 
 const emptyLine = (): DraftLine => ({ accountId: "", description: "", debit: "", credit: "" });
+const warningThresholdMinor = 100_000_000_000n; // 1 billion IRR, expressed in hundredths.
+
+function decimalToMinorUnits(value: string | number): bigint {
+  const normalized = String(value ?? "0").trim();
+  const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(normalized);
+  if (!match) return 0n;
+  return BigInt(match[1]) * 100n + BigInt(((match[2] ?? "") + "00").slice(0, 2));
+}
+
+function formatMinorUnits(value: bigint): string {
+  const whole = value / 100n;
+  const fraction = value % 100n;
+  const formatted = new Intl.NumberFormat("fa-IR").format(whole);
+  return fraction === 0n ? formatted : formatted + "." + fraction.toString().padStart(2, "0");
+}
+
+function money(value: string | number | bigint): string {
+  const minor = typeof value === "bigint" ? value : decimalToMinorUnits(value);
+  return formatMinorUnits(minor) + " ریال";
+}
+
+function dateLabel(value: string): string {
+  const parsed = new Date(value.length === 10 ? value + "T12:00:00" : value);
+  return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(parsed);
+}
 
 export function AccountingPanel(props: Props) {
   const router = useRouter();
@@ -52,15 +77,50 @@ export function AccountingPanel(props: Props) {
   const [showForm, setShowForm] = useState(false);
   const [result, setResult] = useState<{ error?: string; notice?: string }>({});
   const [lines, setLines] = useState<DraftLine[]>([emptyLine(), emptyLine()]);
-  const accountById = useMemo(() => new Map(props.accounts.map((account) => [account.id, account])), [props.accounts]);
-  const fmt = (value: number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);
-  const money = (value: number) => fmt(value) + " ریال";
-  const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(value));
-  const debitTotal = lines.reduce((sum, line) => sum + Number(line.debit || 0), 0);
-  const creditTotal = lines.reduce((sum, line) => sum + Number(line.credit || 0), 0);
-  const balanced = debitTotal > 0 && debitTotal === creditTotal;
+  const [warningsAccepted, setWarningsAccepted] = useState(false);
+
+  const accountById = useMemo(
+    () => new Map(props.accounts.map((account) => [account.id, account])),
+    [props.accounts],
+  );
+  const debitTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit || "0"), 0n);
+  const creditTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit || "0"), 0n);
+  const balanced = debitTotal > 0n && debitTotal === creditTotal;
+
+  const warnings = useMemo(() => {
+    const current: string[] = [];
+    const repeated = new Set<string>();
+    const seen = new Set<string>();
+
+    lines.forEach((line, index) => {
+      const debit = decimalToMinorUnits(line.debit || "0");
+      const credit = decimalToMinorUnits(line.credit || "0");
+      if (line.accountId && (debit > 0n || credit > 0n)) {
+        const side = debit > 0n ? "debit" : "credit";
+        const key = line.accountId + ":" + side;
+        if (seen.has(key)) repeated.add(key);
+        seen.add(key);
+        if (!line.description.trim()) {
+          current.push("شرح ردیف " + (index + 1).toLocaleString("fa-IR") + " خالی است؛ برای پیگیری حسابرسی شرح دقیق بنویسید.");
+        }
+        if (debit > warningThresholdMinor || credit > warningThresholdMinor) {
+          current.push("مبلغ ردیف " + (index + 1).toLocaleString("fa-IR") + " از آستانه هشدار یک میلیارد ریال بیشتر است؛ تعداد صفرها و واحد پول را بررسی کنید.");
+        }
+      }
+      if (debit > 0n && credit > 0n) {
+        current.push("ردیف " + (index + 1).toLocaleString("fa-IR") + " هم‌زمان بدهکار و بستانکار دارد.");
+      }
+    });
+
+    if (repeated.size) current.push("یک حساب در چند ردیف با ماهیت یکسان تکرار شده است؛ از تجمیع یا صحت تفکیک ردیف‌ها مطمئن شوید.");
+    if (debitTotal !== creditTotal) current.push("جمع بدهکار و بستانکار برابر نیست؛ این پیش‌نویس قابل ثبت قطعی نخواهد بود.");
+    if (debitTotal === 0n || creditTotal === 0n) current.push("سند فاقد مبلغ معتبر در یکی از دو سمت است.");
+    return current;
+  }, [lines, debitTotal, creditTotal]);
 
   function changeLine(index: number, patch: Partial<DraftLine>) {
+    setWarningsAccepted(false);
+    setResult({});
     setLines((current) => current.map((line, i) => i === index ? { ...line, ...patch } : line));
   }
 
@@ -75,16 +135,23 @@ export function AccountingPanel(props: Props) {
       lines: lines.map((line) => ({
         accountId: line.accountId,
         description: line.description,
-        debit: Number(line.debit || 0),
-        credit: Number(line.credit || 0),
+        debit: line.debit || "0",
+        credit: line.credit || "0",
       })),
     };
+
+    if (warnings.length > 0 && !warningsAccepted) {
+      setResult({ error: "پیش از ذخیره، هشدارهای حسابداری را بررسی و تأیید کنید. هشدارها با تأیید شما نادیده گرفته نمی‌شوند؛ فقط ثبت پیش‌نویس را ممکن می‌کنند." });
+      return;
+    }
+
     startTransition(async () => {
       const response = await createAccountingJournalDraftAction(input);
       setResult(response);
       if (response.notice) {
         setShowForm(false);
         setLines([emptyLine(), emptyLine()]);
+        setWarningsAccepted(false);
         router.refresh();
       }
     });
@@ -109,31 +176,41 @@ export function AccountingPanel(props: Props) {
 
     {showForm && props.canManage ? <section className="team-card accounting-form-card">
       <h2>ایجاد پیش‌نویس سند حسابداری</h2>
-      <p className="team-muted">هر ردیف فقط می‌تواند بدهکار یا بستانکار باشد. تراز نهایی هنگام ثبت قطعی در سرور کنترل می‌شود.</p>
+      <p className="team-muted">مبالغ با دقت دو رقم اعشار و بدون محاسبات اعشاری شناور پردازش می‌شوند. کنترل نهایی تراز در دیتابیس انجام می‌شود.</p>
       <form className="customer-form" onSubmit={submitDraft}>
         <div className="customer-fields">
           <label className="field"><span>شماره سند</span><input name="entryNumber" required maxLength={40} placeholder="مثلاً JV-1001" dir="ltr" /></label>
           <label className="field"><span>تاریخ سند</span><input name="entryDate" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></label>
-          <label className="field customer-field-wide"><span>شرح سند</span><input name="description" required minLength={2} maxLength={1000} placeholder="شرح مختصر رویداد مالی" /></label>
+          <label className="field customer-field-wide"><span>شرح سند</span><input name="description" required minLength={2} maxLength={1000} placeholder="شرح روشن رویداد مالی" /></label>
         </div>
 
-        <div className="accounting-lines-heading"><h3>ردیف‌های سند</h3><button type="button" className="signout-button" onClick={() => setLines((current) => current.length < 100 ? [...current, emptyLine()] : current)} disabled={lines.length >= 100}>+ افزودن ردیف</button></div>
+        <div className="accounting-lines-heading"><h3>ردیف‌های سند</h3><button type="button" className="signout-button" onClick={() => { setWarningsAccepted(false); setLines((current) => current.length < 100 ? [...current, emptyLine()] : current); }} disabled={lines.length >= 100}>+ افزودن ردیف</button></div>
         {lines.map((line, index) => <div className="accounting-line-row" key={index}>
           <label className="field"><span>حساب</span><select value={line.accountId} onChange={(event) => changeLine(index, { accountId: event.target.value })} required>
             <option value="">انتخاب سرفصل</option>
-            {props.accounts.filter((account) => account.account_type && account.id).map((account) => <option key={account.id} value={account.id}>{account.account_code} · {account.name}</option>)}
+            {props.accounts.map((account) => <option key={account.id} value={account.id}>{account.account_code} · {account.name}</option>)}
           </select></label>
           <label className="field"><span>شرح ردیف</span><input value={line.description} onChange={(event) => changeLine(index, { description: event.target.value })} maxLength={500} /></label>
-          <label className="field"><span>بدهکار (ریال)</span><input type="number" min="0" step="0.01" value={line.debit} onChange={(event) => changeLine(index, { debit: event.target.value, credit: event.target.value ? "0" : line.credit })} /></label>
-          <label className="field"><span>بستانکار (ریال)</span><input type="number" min="0" step="0.01" value={line.credit} onChange={(event) => changeLine(index, { credit: event.target.value, debit: event.target.value ? "0" : line.debit })} /></label>
-          {lines.length > 2 ? <button type="button" className="signout-button accounting-remove-line" onClick={() => setLines((current) => current.filter((_, i) => i !== index))}>حذف ردیف</button> : null}
+          <label className="field"><span>بدهکار (ریال)</span><input type="number" min="0" step="0.01" inputMode="decimal" value={line.debit} onChange={(event) => changeLine(index, { debit: event.target.value, credit: event.target.value ? "0" : line.credit })} /></label>
+          <label className="field"><span>بستانکار (ریال)</span><input type="number" min="0" step="0.01" inputMode="decimal" value={line.credit} onChange={(event) => changeLine(index, { credit: event.target.value, debit: event.target.value ? "0" : line.debit })} /></label>
+          {lines.length > 2 ? <button type="button" className="signout-button accounting-remove-line" onClick={() => { setWarningsAccepted(false); setLines((current) => current.filter((_, i) => i !== index)); }}>حذف ردیف</button> : null}
         </div>)}
 
         <div className="accounting-totals">
           <span>جمع بدهکار: <strong>{money(debitTotal)}</strong></span>
           <span>جمع بستانکار: <strong>{money(creditTotal)}</strong></span>
-          <span className={balanced ? "accounting-balanced" : "accounting-unbalanced"}>{balanced ? "تراز موقت برقرار است" : "سند هنوز تراز نیست"}</span>
+          <span className={balanced ? "accounting-balanced" : "accounting-unbalanced"}>{balanced ? "تراز برقرار است" : "سند هنوز تراز نیست"}</span>
         </div>
+
+        {warnings.length > 0 ? <div className="accounting-warning-panel" role="status">
+          <strong>هشدارهای کنترلی قبل از ذخیره</strong>
+          <ul>{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+          <label className="accounting-warning-ack">
+            <input type="checkbox" checked={warningsAccepted} onChange={(event) => setWarningsAccepted(event.target.checked)} />
+            هشدارها را خوانده‌ام و با ذخیره پیش‌نویس، مسئولیت بررسی آن‌ها را می‌پذیرم.
+          </label>
+        </div> : null}
+
         <button className="form-submit" type="submit" disabled={busy || props.accounts.length === 0}>{busy ? "در حال ثبت..." : "ذخیره پیش‌نویس"}</button>
       </form>
     </section> : null}
@@ -143,24 +220,24 @@ export function AccountingPanel(props: Props) {
       <div className="accounting-entry-list">
         {props.entries.map((entry) => {
           const entryLines = props.lines.filter((line) => line.journal_entry_id === entry.id);
-          const debit = entryLines.reduce((sum, line) => sum + Number(line.debit), 0);
-          const credit = entryLines.reduce((sum, line) => sum + Number(line.credit), 0);
+          const debit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit), 0n);
+          const credit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit), 0n);
           return <article className="accounting-entry" key={entry.id}>
             <div className="accounting-entry-top">
-              <div><strong>{entry.entry_number}</strong><span>{date(entry.entry_date)} · {entry.description}</span></div>
+              <div><strong>{entry.entry_number}</strong><span>{dateLabel(entry.entry_date)} · {entry.description}</span></div>
               <span className={"customer-status " + (entry.status === "posted" ? "accounting-posted" : "accounting-draft")}>{entry.status === "posted" ? "قطعی‌شده" : "پیش‌نویس"}</span>
             </div>
             <div className="accounting-entry-lines">
               {entryLines.map((line) => <div className="accounting-entry-line" key={line.id}>
                 <span>{line.line_number.toLocaleString("fa-IR")} · {accountById.get(line.account_id)?.name ?? "حساب"}</span>
-                <span>بدهکار: {money(Number(line.debit))}</span>
-                <span>بستانکار: {money(Number(line.credit))}</span>
+                <span>بدهکار: {money(line.debit)}</span>
+                <span>بستانکار: {money(line.credit)}</span>
               </div>)}
             </div>
             <div className="accounting-entry-bottom">
               <span>جمع بدهکار: <strong>{money(debit)}</strong></span>
               <span>جمع بستانکار: <strong>{money(credit)}</strong></span>
-              {entry.status === "draft" && props.canPost ? <button type="button" className="form-submit compact-submit" disabled={busy || debit <= 0 || debit !== credit} onClick={() => postEntry(entry.id)}>ثبت قطعی سند</button> : null}
+              {entry.status === "draft" && props.canPost ? <button type="button" className="form-submit compact-submit" disabled={busy || debit <= 0n || debit !== credit} onClick={() => postEntry(entry.id)}>ثبت قطعی سند</button> : null}
             </div>
           </article>;
         })}
