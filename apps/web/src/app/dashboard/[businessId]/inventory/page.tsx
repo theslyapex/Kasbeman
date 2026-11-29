@@ -17,7 +17,7 @@ export default async function BusinessInventoryPage({ params }: { params: Promis
   if (error || !business) notFound();
 
   const { data: assignments } = await supabase.from("member_role_assignments").select("role_id")
-    .eq("business_id", businessId).eq("user_id", auth.user.id).eq("status", "active").is("branch_id", null);
+    .eq("business_id", businessId).eq("user_id", auth.user.id).eq("status", "active");
   const roleIds = [...new Set((assignments ?? []).map(x => x.role_id))];
   const { data: rolePermissions } = roleIds.length
     ? await supabase.from("role_permissions").select("permission_key").eq("business_id", businessId).in("role_id", roleIds)
