@@ -119,8 +119,8 @@ export function SalesPanel(props: {
       <form className="customer-form" onSubmit={submit}>
         <div className="customer-fields">
           <label className="field"><span>شماره فاکتور</span><input name="saleNumber" required maxLength={40} placeholder="مثلاً INV-1001" dir="ltr" /></label>
-          <label className="field"><span>شعبه</span><select value={branchId} onChange={e => {const id=e.target.value;setBranchId(id);setWarehouseId(props.warehouses.find(w=>w.branch_id===id&&w.status==="active")?.id??"");}} required>{props.branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          <label className="field"><span>انبار</span><select value={warehouseId} onChange={e => setWarehouseId(e.target.value)} required>{activeWarehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+          <label className="field"><span>شعبه</span><select name="branchId" value={branchId} onChange={e => {const id=e.target.value;setBranchId(id);setWarehouseId(props.warehouses.find(w=>w.branch_id===id&&w.status==="active")?.id??"");}} required>{props.branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+          <label className="field"><span>انبار</span><select name="warehouseId" value={warehouseId} onChange={e => setWarehouseId(e.target.value)} required>{activeWarehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
           <label className="field"><span>مشتری (اختیاری)</span><select name="customerId" defaultValue=""><option value="">بدون انتخاب مشتری</option>{props.customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="field"><span>نام مشتری مهمان (اختیاری)</span><input name="customerName" maxLength={180} /></label>
           <label className="field customer-field-wide"><span>یادداشت</span><textarea name="notes" rows={2} maxLength={2000} /></label>
