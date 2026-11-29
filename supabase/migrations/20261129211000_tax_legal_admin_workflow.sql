@@ -246,7 +246,7 @@ begin
   if not private.is_platform_tax_admin() then
     raise exception 'Platform tax administrator access required' using errcode='42501';
   end if;
-  if p_decision not in ('approved','rejected','returned') then
+  if p_decision is null or p_decision not in ('approved','rejected','returned') then
     raise exception 'Unsupported review decision' using errcode='22023';
   end if;
   select v.document_id into v_document_id
@@ -270,7 +270,9 @@ begin
     update public.tax_legal_versions
     set review_status='verified',reviewed_by=(select auth.uid()),reviewed_at=now()
     where id=p_version_id;
-  elsif p_decision='rejected' then
+  elsif p_decision in ('rejected','returned') then
+    -- Provisions are immutable. A returned/rejected submission must be
+    -- corrected in a new version rather than silently editing legal text.
     update public.tax_legal_versions
     set review_status='rejected'
     where id=p_version_id;
