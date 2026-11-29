@@ -53,8 +53,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Future<void> _search([String? value]) async {
     final term = (value ?? _controller.text)
         .trim()
-        .replaceAll(RegExp(r'[^\p{L}\p{N}\s@.+-]', unicode: true), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ');
+        .replaceAll(RegExp(r'[^A-Za-z0-9\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s@.+-]'), ' ')
+        .replaceAll(RegExp(r'[^A-Za-z0-9\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s@.+-]'), ' ')
     if (term.length < 2) {
       setState(() {
         _error = 'حداقل دو نویسه وارد کن.';
