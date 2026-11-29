@@ -54,3 +54,47 @@ export async function createStockMovementAction(input: unknown): Promise<StockMo
   revalidatePath(`/dashboard/${v.businessId}`);
   return { notice: "گردش موجودی ثبت شد و مانده انبار به‌روزرسانی شد." };
 }
+
+
+const warehouseSchema = z.object({
+  businessId: z.string().uuid(),
+  branchId: z.string().uuid(),
+  name: z.string().trim().min(2).max(120),
+  code: z.string().trim().regex(/^[A-Za-z0-9_-]{2,24}$/),
+});
+export async function createWarehouseAction(input: unknown): Promise<StockMovementResult> {
+  const parsed = warehouseSchema.safeParse(input);
+  if (!parsed.success) return { error: "نام یا کد انبار معتبر نیست." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const v = parsed.data;
+  const { error } = await supabase.from("warehouses").insert({
+    business_id: v.businessId, branch_id: v.branchId, name: v.name,
+    code: v.code, created_by: auth.user.id,
+  });
+  if (error) {
+    if (error.code === "23505") return { error: "کد انبار در این کسب‌وکار تکراری است." };
+    if (error.code === "42501") return { error: "برای ساخت انبار در این شعبه مجوز ندارید." };
+    return { error: "ساخت انبار انجام نشد؛ شعبه و اطلاعات را بررسی کنید." };
+  }
+  revalidatePath(`/dashboard/${v.businessId}/inventory`);
+  revalidatePath(`/dashboard/${v.businessId}`);
+  return { notice: "انبار جدید ایجاد شد." };
+}
+
+export async function setWarehouseActiveAction(input: { businessId: string; warehouseId: string; active: boolean }): Promise<StockMovementResult> {
+  const parsed = z.object({ businessId: z.string().uuid(), warehouseId: z.string().uuid(), active: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { error: "درخواست معتبر نیست." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const { error } = await supabase.from("warehouses").update({ status: parsed.data.active ? "active" : "inactive" })
+    .eq("business_id", parsed.data.businessId).eq("id", parsed.data.warehouseId);
+  if (error) {
+    if (error.code === "42501") return { error: "برای تغییر وضعیت این انبار مجوز ندارید." };
+    return { error: "تغییر وضعیت انبار انجام نشد." };
+  }
+  revalidatePath(`/dashboard/${parsed.data.businessId}/inventory`);
+  return { notice: parsed.data.active ? "انبار فعال شد." : "انبار غیرفعال شد." };
+}
