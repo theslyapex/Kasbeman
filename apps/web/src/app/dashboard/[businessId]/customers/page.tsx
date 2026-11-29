@@ -24,7 +24,7 @@ export default async function BusinessCustomersPage({
 
   const { data: assignments } = await supabase.from("member_role_assignments")
     .select("role_id").eq("business_id", businessId)
-    .eq("user_id", auth.user.id).eq("status", "active").is("branch_id", null);
+    .eq("user_id", auth.user.id).eq("status", "active");
   const roleIds = [...new Set((assignments ?? []).map((item) => item.role_id))];
   const { data: rolePermissions } = roleIds.length
     ? await supabase.from("role_permissions").select("permission_key")
@@ -48,6 +48,34 @@ export default async function BusinessCustomersPage({
   const canCreate = permissions.has("crm.customers.create");
   const canEdit = canRead && permissions.has("crm.customers.update");
   const canArchive = canEdit && permissions.has("crm.customers.delete");
+  const canReadInvoices = permissions.has("sales.invoices.read");
+  const canReadFinance = permissions.has("finance.payments.read") || permissions.has("finance.payments.manage");
+  const customerIds = canRead && canReadInvoices ? (customerRows ?? []).map(customer => customer.id) : [];
+  const [salesResult, balancesResult] = customerIds.length ? await Promise.all([
+    supabase.from("sales").select("id,customer_id,sale_number,status,grand_total,created_at")
+      .eq("business_id", businessId).in("customer_id", customerIds)
+      .eq("status", "confirmed").order("created_at", { ascending: false }).limit(1000),
+    canReadFinance
+      ? supabase.from("customer_invoice_balance_summary").select("sale_id,customer_id,grand_total,total_received,balance_due")
+          .eq("business_id", businessId).in("customer_id", customerIds)
+      : Promise.resolve({ data: [] as { sale_id: string; customer_id: string; grand_total: number; total_received: number; balance_due: number }[], error: null }),
+  ]) : [
+    { data: [] as { id: string; customer_id: string | null; sale_number: string; status: string; grand_total: number; created_at: string }[], error: null },
+    { data: [] as { sale_id: string; customer_id: string; grand_total: number; total_received: number; balance_due: number }[], error: null },
+  ];
+  const saleIds = (salesResult.data ?? []).map(sale => sale.id);
+  const receiptsResult = canReadFinance && saleIds.length
+    ? await supabase.from("customer_receipts").select("id,sale_id,amount,payment_method,reference,received_at")
+        .eq("business_id", businessId).in("sale_id", saleIds).order("received_at", { ascending: false })
+    : { data: [] as { id: string; sale_id: string; amount: number; payment_method: string; reference: string | null; received_at: string }[], error: null };
+  const receiptIds = (receiptsResult.data ?? []).map(receipt => receipt.id);
+  const reversalsResult = canReadFinance && receiptIds.length
+    ? await supabase.from("customer_receipt_reversals").select("receipt_id,amount,reason,reversed_at")
+        .eq("business_id", businessId).in("receipt_id", receiptIds)
+    : { data: [] as { receipt_id: string; amount: number; reason: string; reversed_at: string }[], error: null };
+  const financialError = [salesResult, balancesResult, receiptsResult, reversalsResult]
+    .find(result => result.error && result.error.code !== "42P01" && result.error.code !== "PGRST205");
+  if (financialError) throw new Error("دریافت گردش حساب مشتریان انجام نشد.");
 
   return (
     <main className="dashboard-shell">
@@ -78,6 +106,12 @@ export default async function BusinessCustomersPage({
         canCreate={canCreate && !missingSchema}
         canEdit={canEdit}
         canArchive={canArchive}
+        canReadInvoices={canReadInvoices}
+        canReadFinance={canReadFinance}
+        sales={salesResult.data ?? []}
+        balances={balancesResult.data ?? []}
+        receipts={receiptsResult.data ?? []}
+        reversals={reversalsResult.data ?? []}
       />
     </main>
   );
