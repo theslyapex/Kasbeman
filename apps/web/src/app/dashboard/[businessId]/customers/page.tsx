@@ -22,15 +22,25 @@ export default async function BusinessCustomersPage({
     .from("businesses").select("id,name").eq("id", businessId).maybeSingle();
   if (businessError || !business) notFound();
 
-  const { data: assignments } = await supabase.from("member_role_assignments")
-    .select("role_id").eq("business_id", businessId)
-    .eq("user_id", auth.user.id).eq("status", "active").is("branch_id", null);
+  const [{ data: assignments }, { data: allAssignments }] = await Promise.all([
+    supabase.from("member_role_assignments").select("role_id")
+      .eq("business_id", businessId).eq("user_id", auth.user.id)
+      .eq("status", "active").is("branch_id", null),
+    supabase.from("member_role_assignments").select("role_id")
+      .eq("business_id", businessId).eq("user_id", auth.user.id).eq("status", "active"),
+  ]);
   const roleIds = [...new Set((assignments ?? []).map((item) => item.role_id))];
-  const { data: rolePermissions } = roleIds.length
-    ? await supabase.from("role_permissions").select("permission_key")
-        .eq("business_id", businessId).in("role_id", roleIds)
-    : { data: [] as { permission_key: string }[] };
+  const allRoleIds = [...new Set((allAssignments ?? []).map((item) => item.role_id))];
+  const [{ data: rolePermissions }, { data: allRolePermissions }] = await Promise.all([
+    roleIds.length
+      ? supabase.from("role_permissions").select("permission_key").eq("business_id", businessId).in("role_id", roleIds)
+      : Promise.resolve({ data: [] as { permission_key: string }[] }),
+    allRoleIds.length
+      ? supabase.from("role_permissions").select("permission_key").eq("business_id", businessId).in("role_id", allRoleIds)
+      : Promise.resolve({ data: [] as { permission_key: string }[] }),
+  ]);
   const permissions = new Set((rolePermissions ?? []).map((item) => item.permission_key));
+  const allPermissions = new Set((allRolePermissions ?? []).map((item) => item.permission_key));
 
   const { data: customerRows, error: customersError } = await supabase
     .from("customers")
@@ -48,8 +58,8 @@ export default async function BusinessCustomersPage({
   const canCreate = permissions.has("crm.customers.create");
   const canEdit = canRead && permissions.has("crm.customers.update");
   const canArchive = canEdit && permissions.has("crm.customers.delete");
-  const canReadInvoices = permissions.has("sales.invoices.read");
-  const canReadFinance = permissions.has("finance.payments.read") || permissions.has("finance.payments.manage");
+  const canReadInvoices = allPermissions.has("sales.invoices.read");
+  const canReadFinance = allPermissions.has("finance.payments.read") || allPermissions.has("finance.payments.manage");
   const customerIds = canRead && canReadInvoices ? (customerRows ?? []).map(customer => customer.id) : [];
   const [salesResult, balancesResult] = customerIds.length ? await Promise.all([
     supabase.from("sales").select("id,customer_id,sale_number,status,grand_total,created_at")
