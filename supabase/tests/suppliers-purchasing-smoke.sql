@@ -1,6 +1,5 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
--- The purchasing API is private to authenticated users and uses explicit RLS.
 DO $$
 BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.suppliers'::regclass)
@@ -36,35 +35,35 @@ VALUES ('10000000-0000-4000-8000-000000000007', '{"full_name":"Kasbeman Purchasi
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000007';
 
-SELECT public.create_business('کسب‌وکار خرید آزمایشی', 'kasbeman-ci-purchasing') AS business_id \\gset
+SELECT public.create_business('کسب‌وکار خرید آزمایشی', 'kasbeman-ci-purchasing') AS business_id \gset
 SELECT id AS branch_id FROM public.branches
-WHERE business_id = :'business_id'::uuid AND is_primary \\gset
+WHERE business_id = :'business_id'::uuid AND is_primary \gset
 SELECT id AS warehouse_id FROM public.warehouses
-WHERE business_id = :'business_id'::uuid AND is_default \\gset
+WHERE business_id = :'business_id'::uuid AND is_default \gset
 
 INSERT INTO public.suppliers (business_id, name, phone, created_by)
 VALUES (:'business_id'::uuid, 'تأمین‌کننده آزمایشی', '02100000000', auth.uid())
-RETURNING id AS supplier_id \\gset
+RETURNING id AS supplier_id \gset
 
 INSERT INTO public.products
   (business_id, name, product_type, unit_name, purchase_price, sale_price, created_by)
 VALUES
   (:'business_id'::uuid, 'کالای خرید آزمایشی', 'goods', 'عدد', 12, 20, auth.uid())
-RETURNING id AS product_id \\gset
+RETURNING id AS product_id \gset
 
 INSERT INTO public.purchase_orders
   (business_id, branch_id, warehouse_id, supplier_id, order_number, expected_at, created_by)
 VALUES
   (:'business_id'::uuid, :'branch_id'::uuid, :'warehouse_id'::uuid,
    :'supplier_id'::uuid, 'PO-CI-001', current_date, auth.uid())
-RETURNING id AS purchase_order_id \\gset
+RETURNING id AS purchase_order_id \gset
 
 INSERT INTO public.purchase_order_items
   (business_id, purchase_order_id, product_id, product_name_snapshot, quantity, unit_cost, line_total)
 VALUES
   (:'business_id'::uuid, :'purchase_order_id'::uuid, :'product_id'::uuid,
    'کالای خرید آزمایشی', 5, 12, 60)
-RETURNING id AS purchase_order_item_id \\gset
+RETURNING id AS purchase_order_item_id \gset
 
 SELECT set_config('kasbeman.purchasing_business_id', :'business_id', false);
 SELECT set_config('kasbeman.purchasing_branch_id', :'branch_id', false);
@@ -81,9 +80,8 @@ SELECT public.receive_purchase_order(
     'purchase_order_item_id', :'purchase_order_item_id'::uuid, 'quantity', 3
   )),
   'دریافت مرحله اول'
-) AS receipt_id \\gset
+) AS receipt_id \gset
 
--- An exact retry returns the original receipt and does not post stock twice.
 SELECT public.receive_purchase_order(
   :'purchase_order_id'::uuid,
   '20000000-0000-4000-8000-000000000071',
@@ -91,31 +89,32 @@ SELECT public.receive_purchase_order(
     'purchase_order_item_id', :'purchase_order_item_id'::uuid, 'quantity', 3
   )),
   'دریافت مرحله اول'
-) AS retry_receipt_id \\gset
+) AS retry_receipt_id \gset
 SELECT set_config('kasbeman.purchasing_receipt_id', :'receipt_id', false);
 SELECT set_config('kasbeman.purchasing_retry_receipt_id', :'retry_receipt_id', false);
 
-DO $
+DO $$
 BEGIN
-  IF :'receipt_id' <> :'retry_receipt_id' THEN
+  IF current_setting('kasbeman.purchasing_receipt_id')
+     <> current_setting('kasbeman.purchasing_retry_receipt_id') THEN
     RAISE EXCEPTION 'Idempotent receipt retry returned a different receipt';
   END IF;
   IF (SELECT quantity_on_hand FROM public.stock_balances
-      WHERE business_id = :'business_id'::uuid
-        AND warehouse_id = :'warehouse_id'::uuid
-        AND product_id = :'product_id'::uuid) <> 3 THEN
+      WHERE business_id = current_setting('kasbeman.purchasing_business_id')::uuid
+        AND warehouse_id = current_setting('kasbeman.purchasing_warehouse_id')::uuid
+        AND product_id = current_setting('kasbeman.purchasing_product_id')::uuid) <> 3 THEN
     RAISE EXCEPTION 'Partial receipt was not posted exactly once to stock';
   END IF;
   IF (SELECT received_quantity FROM public.purchase_order_items
-      WHERE id = :'purchase_order_item_id'::uuid) <> 3 THEN
+      WHERE id = current_setting('kasbeman.purchasing_order_item_id')::uuid) <> 3 THEN
     RAISE EXCEPTION 'Partial receipt quantity was not recorded on the order line';
   END IF;
   IF (SELECT status FROM public.purchase_orders
-      WHERE id = :'purchase_order_id'::uuid) <> 'partially_received' THEN
+      WHERE id = current_setting('kasbeman.purchasing_order_id')::uuid) <> 'partially_received' THEN
     RAISE EXCEPTION 'Purchase order did not enter partially_received state';
   END IF;
   IF (SELECT count(*) FROM public.purchase_receipts
-      WHERE purchase_order_id = :'purchase_order_id'::uuid) <> 1 THEN
+      WHERE purchase_order_id = current_setting('kasbeman.purchasing_order_id')::uuid) <> 1 THEN
     RAISE EXCEPTION 'Duplicate retry created an extra receipt';
   END IF;
 END
@@ -161,7 +160,8 @@ BEGIN
       current_setting('kasbeman.purchasing_order_id')::uuid,
       '20000000-0000-4000-8000-000000000073',
       jsonb_build_array(jsonb_build_object(
-        'purchase_order_item_id', current_setting('kasbeman.purchasing_order_item_id')::uuid, 'quantity', 1
+        'purchase_order_item_id', current_setting('kasbeman.purchasing_order_item_id')::uuid,
+        'quantity', 1
       )),
       'دریافت بیش از سفارش'
     );
