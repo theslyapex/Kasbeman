@@ -70,8 +70,12 @@ export default async function BusinessReportsPage({
       supabase.from("sales").select("id,sale_number,branch_id,warehouse_id,status,subtotal,discount_total,tax_total,grand_total,created_at")
         .eq("business_id", businessId).gte("created_at", startAt).lt("created_at", endExclusive)
         .order("created_at", { ascending: false }).limit(2000),
-      supabase.from("branches").select("id,name").eq("business_id", businessId).limit(500),
-      supabase.from("warehouses").select("id,name,branch_id").eq("business_id", businessId).limit(500),
+      permissions.has("branches.read")
+        ? supabase.from("branches").select("id,name").eq("business_id", businessId).limit(500)
+        : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+      permissions.has("inventory.warehouses.read")
+        ? supabase.from("warehouses").select("id,name,branch_id").eq("business_id", businessId).limit(500)
+        : Promise.resolve({ data: [] as { id: string; name: string; branch_id: string }[], error: null }),
     ]);
     sales = salesResult.data ?? [];
     branches = branchResult.data ?? [];
