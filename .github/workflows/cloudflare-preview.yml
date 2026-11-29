@@ -1,0 +1,66 @@
+name: Kasbeman Cloudflare Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - deploy/cloudflare-preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kasbeman-cloudflare-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    name: Build and deploy preview to Cloudflare Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: cloudflare-preview
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.24.0
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check required deployment settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "::error::Add CLOUDFLARE_API_TOKEN to the cloudflare-preview environment secrets." && exit 1)
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || (echo "::error::Add NEXT_PUBLIC_SUPABASE_URL to the cloudflare-preview environment variables." && exit 1)
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || (echo "::error::Add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to the cloudflare-preview environment variables." && exit 1)
+
+      - name: Initialize vinext for Cloudflare
+        working-directory: apps/web
+        run: pnpm dlx vinext init --platform=cloudflare --name=kasbeman --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --no-warm-cache
+
+      - name: Resolve generated workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Deploy preview Worker
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "3a9ee3d0d16bc9bf514caf3ccdd9958b"
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SITE_URL: "https://kasbeman.ashamsodini7979.workers.dev"
+        run: pnpm dlx @vinext/cloudflare deploy --preview
