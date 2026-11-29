@@ -1,0 +1,154 @@
+\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.accounting_accounts'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.accounting_journal_entries'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.accounting_journal_lines'::regclass) THEN
+    RAISE EXCEPTION 'RLS is disabled on an accounting table';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.accounting_accounts', 'SELECT')
+     OR has_table_privilege('anon', 'public.accounting_journal_entries', 'INSERT')
+     OR has_table_privilege('anon', 'public.accounting_journal_lines', 'SELECT') THEN
+    RAISE EXCEPTION 'anon unexpectedly has accounting table privileges';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.create_accounting_journal_draft(uuid,text,date,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.post_accounting_journal_entry(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_accounting_journal_draft(uuid,text,date,text,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.post_accounting_journal_entry(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Accounting RPC execution grants are incorrect';
+  END IF;
+END
+$$;
+
+INSERT INTO auth.users (id, raw_user_meta_data)
+VALUES ('10000000-0000-4000-8000-000000000008', '{"full_name":"Kasbeman Accounting Test Owner"}');
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000008';
+
+SELECT public.create_business('کسب‌وکار حسابداری آزمایشی', 'kasbeman-ci-accounting') AS business_id \gset
+
+SELECT id AS cash_account_id
+FROM public.accounting_accounts
+WHERE business_id = :'business_id'::uuid AND account_code = '1010' \gset
+
+SELECT id AS payable_account_id
+FROM public.accounting_accounts
+WHERE business_id = :'business_id'::uuid AND account_code = '2010' \gset
+
+SELECT id AS capital_account_id
+FROM public.accounting_accounts
+WHERE business_id = :'business_id'::uuid AND account_code = '3010' \gset
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.accounting_accounts
+      WHERE business_id = current_setting('request.jwt.claim.sub')::uuid) > 0 THEN
+    RAISE EXCEPTION 'Business ID/user ID confusion in chart seed test';
+  END IF;
+END
+$$;
+
+SELECT public.create_accounting_journal_draft(
+  :'business_id'::uuid,
+  'ACC-CI-001',
+  current_date,
+  'سند آزمایشی نامتوازن',
+  jsonb_build_array(
+    jsonb_build_object('account_id', :'cash_account_id'::uuid, 'debit', 100, 'credit', 0, 'description', 'بدهکار آزمایشی'),
+    jsonb_build_object('account_id', :'capital_account_id'::uuid, 'debit', 0, 'credit', 90, 'description', 'بستانکار آزمایشی')
+  )
+) AS journal_entry_id \gset
+
+SELECT set_config('kasbeman.accounting_business_id', :'business_id', false);
+SELECT set_config('kasbeman.accounting_entry_id', :'journal_entry_id', false);
+SELECT set_config('kasbeman.accounting_cash_account_id', :'cash_account_id', false);
+SELECT set_config('kasbeman.accounting_payable_account_id', :'payable_account_id', false);
+
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.post_accounting_journal_entry(
+      current_setting('kasbeman.accounting_entry_id')::uuid
+    );
+    RAISE EXCEPTION 'An unbalanced journal was posted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  IF (SELECT status FROM public.accounting_journal_entries
+      WHERE id = current_setting('kasbeman.accounting_entry_id')::uuid) <> 'draft' THEN
+    RAISE EXCEPTION 'Rejected posting changed the journal status';
+  END IF;
+END
+$$;
+
+INSERT INTO public.accounting_journal_lines
+  (business_id, journal_entry_id, line_number, account_id, description, debit, credit)
+VALUES (
+  current_setting('kasbeman.accounting_business_id')::uuid,
+  current_setting('kasbeman.accounting_entry_id')::uuid,
+  3,
+  current_setting('kasbeman.accounting_payable_account_id')::uuid,
+  'تکمیل تراز سند',
+  0,
+  10
+);
+
+SELECT public.post_accounting_journal_entry(
+  current_setting('kasbeman.accounting_entry_id')::uuid
+);
+
+DO $$
+DECLARE
+  v_status text;
+  v_debit numeric(18,2);
+  v_credit numeric(18,2);
+BEGIN
+  SELECT status INTO v_status
+  FROM public.accounting_journal_entries
+  WHERE id = current_setting('kasbeman.accounting_entry_id')::uuid;
+
+  SELECT sum(debit), sum(credit) INTO v_debit, v_credit
+  FROM public.accounting_journal_lines
+  WHERE journal_entry_id = current_setting('kasbeman.accounting_entry_id')::uuid;
+
+  IF v_status <> 'posted' OR v_debit <> 100 OR v_credit <> 100 THEN
+    RAISE EXCEPTION 'Balanced journal did not post with matching debit and credit totals';
+  END IF;
+
+  BEGIN
+    UPDATE public.accounting_journal_lines
+    SET description = 'تغییر غیرمجاز'
+    WHERE journal_entry_id = current_setting('kasbeman.accounting_entry_id')::uuid
+      AND line_number = 1;
+    RAISE EXCEPTION 'A posted journal line was modified';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    NULL;
+  END;
+
+  BEGIN
+    UPDATE public.accounting_journal_entries
+    SET description = 'تغییر غیرمجاز'
+    WHERE id = current_setting('kasbeman.accounting_entry_id')::uuid;
+    RAISE EXCEPTION 'A posted journal entry was modified';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    NULL;
+  END;
+END
+$$;
+
+RESET ROLE;
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM private.accounting_audit_log
+      WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid
+        AND journal_entry_id = current_setting('kasbeman.accounting_entry_id')::uuid) < 4 THEN
+    RAISE EXCEPTION 'Accounting journal audit events were not recorded';
+  END IF;
+END
+$$;
