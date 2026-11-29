@@ -4,7 +4,7 @@ import Link from "next/link";
 
 type WorkspaceNavigationProps = {
   businessId: string;
-  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search";
+  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search" | "notifications";
 };
 
 const items = [
@@ -18,6 +18,7 @@ const items = [
   { key: "reports", label: "گزارش‌ها", suffix: "/reports" },
   { key: "settings", label: "تنظیمات کسب‌وکار", suffix: "/settings" },
   { key: "search", label: "جست‌وجوی سراسری", suffix: "/search" },
+  { key: "notifications", label: "اعلان‌ها", suffix: "/notifications" },
 ] as const;
 
 export function WorkspaceNavigation({ businessId, active }: WorkspaceNavigationProps) {

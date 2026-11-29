@@ -6,6 +6,7 @@ import '../team/team_screen.dart';
 import '../workspace/business_settings_screen.dart';
 import '../tickets/tickets_screen.dart';
 import '../search/global_search_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../workspace/branch_selection_store.dart';
 import '../workspace/create_branch_screen.dart';
 import '../workspace/manage_branches_screen.dart';
@@ -419,6 +420,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                       icon: const Icon(Icons.search),
                                       label: const Text('جست‌وجوی سراسری'),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => NotificationsScreen(
+                                            membership: widget.membership,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.notifications_outlined),
+                                      label: const Text('مرکز اعلان‌ها'),
                                     ),
                                   ),
                                   if (result.permissions.contains('tickets.read') ||
