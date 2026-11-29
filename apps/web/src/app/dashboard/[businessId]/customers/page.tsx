@@ -24,7 +24,7 @@ export default async function BusinessCustomersPage({
 
   const { data: assignments } = await supabase.from("member_role_assignments")
     .select("role_id").eq("business_id", businessId)
-    .eq("user_id", auth.user.id).eq("status", "active");
+    .eq("user_id", auth.user.id).eq("status", "active").is("branch_id", null);
   const roleIds = [...new Set((assignments ?? []).map((item) => item.role_id))];
   const { data: rolePermissions } = roleIds.length
     ? await supabase.from("role_permissions").select("permission_key")
