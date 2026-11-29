@@ -70,7 +70,9 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("link", { name: "انبار و موجودی" }).click();
   await page.getByRole("button", { name: "+ ثبت گردش موجودی" }).click();
   await page.getByLabel("نوع عملیات").selectOption("in");
-  await page.getByLabel("کالا", { exact: true }).selectOption({ label: productName });
+  const stockProductSelect = page.locator('select[name="productId"]');
+  await expect(stockProductSelect.locator("option", { hasText: productName })).toHaveCount(1);
+  await stockProductSelect.selectOption({ label: productName });
   await page.getByLabel("مقدار").fill("20");
   await page.getByLabel("شعبه مقصد").selectOption({ index: 0 });
   await page.getByLabel("انبار مقصد").selectOption({ index: 1 });
@@ -100,6 +102,25 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("button", { name: "ثبت برگشت" }).click();
   await expect(page.getByText("برگشت دریافت ثبت شد؛ سوابق قبلی حذف نشده‌اند.")).toBeVisible();
   await expect(page.getByText(/برگشت‌شده: آزمون برگشت وجه/)).toBeVisible();
+  await page.getByRole("link", { name: "گزارش‌ها" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`گزارش‌های مدیریتی ${businessName}`) })).toBeVisible();
+  const xlsxDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "دانلود Excel" }).click();
+  const xlsxDownload = await xlsxDownloadPromise;
+  expect(xlsxDownload.suggestedFilename()).toMatch(/\\.xlsx$/);
+  const xlsxStream = await xlsxDownload.createReadStream();
+  const xlsxChunks = [];
+  for await (const chunk of xlsxStream) xlsxChunks.push(chunk);
+  const xlsxBuffer = Buffer.concat(xlsxChunks);
+  expect(xlsxBuffer.subarray(0, 4).toString("hex")).toBe("504b0304");
+  expect(xlsxBuffer.includes(Buffer.from("xl/workbook.xml"))).toBeTruthy();
+  expect(xlsxBuffer.includes(Buffer.from("سود و زیان"))).toBeTruthy();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".reports-filter")).toHaveCSS("display", "none");
+  await expect(page.locator(".dashboard-heading")).toHaveCSS("display", "block");
+  await page.emulateMedia({ media: "screen" });
+
   await page.getByRole("button", { name: "خروج از حساب" }).click();
   await expect(page).toHaveURL(/login$/);
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
