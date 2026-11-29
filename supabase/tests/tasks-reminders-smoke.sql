@@ -49,13 +49,14 @@ END
 $task_branch_scope$;
 
 DO $task_update_denied$
+DECLARE v_rows integer;
 BEGIN
- BEGIN
-  UPDATE public.tasks SET title='ویرایش غیرمجاز'
-  WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid;
+ UPDATE public.tasks SET title='ویرایش غیرمجاز'
+ WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid;
+ GET DIAGNOSTICS v_rows = ROW_COUNT;
+ IF v_rows <> 0 THEN
   RAISE EXCEPTION 'Member changed task without tasks.update';
- EXCEPTION WHEN insufficient_privilege THEN NULL;
- END;
+ END IF;
 END
 $task_update_denied$;
 
