@@ -59,7 +59,7 @@ export function ReportsPanel(props: {
   };
   function csvCell(value:unknown) {
     let text = String(value ?? "");
-    if (text.length > 0 && "=+-@\\t\\r".includes(text[0])) text = "'" + text;
+    if (text.length > 0 && "=+-@\t\r".includes(text[0])) text = "'" + text;
     return '"' + text.replaceAll('"','""') + '"';
   }
   function exportCsv() {
