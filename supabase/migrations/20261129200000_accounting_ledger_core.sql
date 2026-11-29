@@ -182,7 +182,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $accounting$
 begin
   insert into public.accounting_accounts
     (business_id, account_code, name, account_type, normal_balance, is_system, created_by)
@@ -212,7 +212,7 @@ begin
    and parent.account_code = child.parent_code
   on conflict (business_id, account_code) do nothing;
 end;
-$$;
+$accounting$;
 revoke all on function private.seed_business_chart_of_accounts(uuid, uuid) from public, anon, authenticated;
 
 create or replace function private.seed_chart_after_business_creation()
@@ -220,12 +220,12 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $accounting$
 begin
   perform private.seed_business_chart_of_accounts(new.id, new.created_by);
   return new;
 end;
-$$;
+$accounting$;
 revoke all on function private.seed_chart_after_business_creation() from public, anon, authenticated;
 
 create trigger businesses_seed_accounting_chart
@@ -240,7 +240,7 @@ create or replace function private.guard_accounting_account()
 returns trigger
 language plpgsql
 set search_path = ''
-as $$
+as $accounting$
 begin
   if tg_op = 'INSERT' then
     if new.created_by is distinct from (select auth.uid()) then
@@ -271,7 +271,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$$;
+$accounting$;
 revoke all on function private.guard_accounting_account() from public, anon, authenticated;
 
 create trigger accounting_accounts_guard
@@ -282,7 +282,7 @@ create or replace function private.guard_accounting_journal_entry()
 returns trigger
 language plpgsql
 set search_path = ''
-as $$
+as $accounting$
 begin
   if tg_op = 'INSERT' then
     if new.status <> 'draft' or new.created_by is distinct from (select auth.uid()) then
@@ -325,7 +325,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$$;
+$accounting$;
 revoke all on function private.guard_accounting_journal_entry() from public, anon, authenticated;
 
 create trigger accounting_journal_entries_guard
@@ -336,7 +336,7 @@ create or replace function private.guard_accounting_journal_line()
 returns trigger
 language plpgsql
 set search_path = ''
-as $$
+as $accounting$
 declare
   v_status text;
   v_active boolean;
@@ -379,7 +379,7 @@ begin
 
   return new;
 end;
-$$;
+$accounting$;
 revoke all on function private.guard_accounting_journal_line() from public, anon, authenticated;
 
 create trigger accounting_journal_lines_guard
@@ -391,7 +391,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $accounting$
 declare
   v_row jsonb;
   v_before jsonb;
@@ -429,7 +429,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$$;
+$accounting$;
 revoke all on function private.audit_accounting_change() from public, anon, authenticated;
 
 create trigger accounting_journal_entries_audit
@@ -573,7 +573,7 @@ returns uuid
 language plpgsql
 security invoker
 set search_path = ''
-as $$
+as $accounting$
 declare
   v_entry_id uuid;
   v_count integer;
@@ -614,7 +614,7 @@ begin
 
   return v_entry_id;
 end;
-$$;
+$accounting$;
 revoke all on function public.create_accounting_journal_draft(uuid, text, date, text, jsonb)
   from public, anon, authenticated;
 grant execute on function public.create_accounting_journal_draft(uuid, text, date, text, jsonb)
@@ -625,7 +625,7 @@ returns void
 language plpgsql
 security invoker
 set search_path = ''
-as $$
+as $accounting$
 declare
   v_entry public.accounting_journal_entries%rowtype;
   v_line_count integer;
@@ -672,7 +672,7 @@ begin
   set status = 'posted'
   where id = v_entry.id and business_id = v_entry.business_id;
 end;
-$$;
+$accounting$;
 revoke all on function public.post_accounting_journal_entry(uuid)
   from public, anon, authenticated;
 grant execute on function public.post_accounting_journal_entry(uuid)
