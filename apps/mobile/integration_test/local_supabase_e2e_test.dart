@@ -74,6 +74,19 @@ void main() {
 
       expect(find.text('نقش شما: مالک'), findsOneWidget);
 
+      final tasksEntry = find.text('وظایف و یادآورها');
+      await tester.ensureVisible(tasksEntry);
+      await tester.tap(tasksEntry);
+      await _pumpUntilVisible(tester, find.text('تقویم روزانه'));
+      await tester.tap(find.text('مسئولیت من'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تقویم روزانه'));
+      await tester.pumpAndSettle();
+      expect(find.text('امروز'), findsOneWidget);
+      await tester.tap(find.text('امروز'));
+      await tester.pumpAndSettle();
+      expect(find.text('برای این روز وظیفه زمان‌بندی‌شده‌ای وجود ندارد.'), findsOneWidget);
+
       final signOutButton = find.byTooltip('خروج از حساب');
       await tester.tap(signOutButton);
       await _pumpUntilVisible(tester, find.text('خوش برگشتی'));
