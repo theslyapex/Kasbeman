@@ -46,6 +46,9 @@ FROM public.accounting_accounts
 WHERE business_id = :'business_id'::uuid AND account_code = '3010' \gset
 
 SELECT set_config('kasbeman.accounting_business_id', :'business_id', false);
+SELECT set_config('kasbeman.accounting_cash_account_id', :'cash_account_id', false);
+SELECT set_config('kasbeman.accounting_payable_account_id', :'payable_account_id', false);
+SELECT set_config('kasbeman.accounting_capital_account_id', :'capital_account_id', false);
 
 DO $accounting_test$
 BEGIN
@@ -53,6 +56,26 @@ BEGIN
       WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid) <> 12 THEN
     RAISE EXCEPTION 'Default chart of accounts was not seeded with all expected accounts';
   END IF;
+END
+$accounting_test$;
+
+DO $accounting_test$
+BEGIN
+  BEGIN
+    PERFORM public.create_accounting_journal_draft(
+      current_setting('kasbeman.accounting_business_id')::uuid,
+      'ACC-CI-BAD-PRECISION',
+      current_date,
+      'سند دارای دقت اعشاری نامعتبر',
+      jsonb_build_array(
+        jsonb_build_object('account_id', current_setting('kasbeman.accounting_cash_account_id')::uuid, 'debit', '1.234', 'credit', '0'),
+        jsonb_build_object('account_id', current_setting('kasbeman.accounting_capital_account_id')::uuid, 'debit', '0', 'credit', '1.234')
+      )
+    );
+    RAISE EXCEPTION 'A journal with more than two decimal places was accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
 END
 $accounting_test$;
 
