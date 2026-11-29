@@ -8,6 +8,7 @@ import '../tickets/tickets_screen.dart';
 import '../search/global_search_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../tasks/tasks_screen.dart';
+import '../purchasing/purchasing_screen.dart';
 import '../workspace/branch_selection_store.dart';
 import '../workspace/create_branch_screen.dart';
 import '../workspace/manage_branches_screen.dart';
@@ -471,6 +472,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         icon: const Icon(Icons.task_alt_outlined),
                                         label: const Text('وظایف و یادآورها'),
+                                      ),
+                                    ),
+                                  if (result.permissions.contains('suppliers.read') ||
+                                      result.permissions.contains('suppliers.manage') ||
+                                      result.permissions.contains('purchasing.orders.read') ||
+                                      result.permissions.contains('purchasing.orders.manage'))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: FilledButton.icon(
+                                        onPressed: () => Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => PurchasingScreen(
+                                              membership: widget.membership,
+                                              branch: selected,
+                                              permissions: result.permissions,
+                                            ),
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.shopping_cart_checkout),
+                                        label: const Text('تأمین‌کنندگان و خرید'),
                                       ),
                                     ),
                                 ],
