@@ -1,120 +1,85 @@
 import Link from "next/link";
 
-const capabilities = [
-  { icon: "business", number: "01", title: "همه‌چیز در یک نگاه", body: "نمای مدیریتی شفاف از فروش، مشتریان، موجودی، کارها و اتفاق‌های مهم کسب‌وکارت." },
-  { icon: "customer", number: "02", title: "مشتری‌ها را بهتر بشناس", body: "از اولین سرنخ تا خرید و پشتیبانی، ارتباط با مشتری را در یک مسیر منظم دنبال کن." },
-  { icon: "warehouse", number: "03", title: "کنترل دقیق عملیات", body: "انبارها، فاکتورها، سفارش‌ها و تیم را با اطلاعات به‌روز مدیریت کن." },
+const modules = [
+  ["crm", "مدیریت مشتریان", "از اولین ارتباط تا وفاداری مشتری"],
+  ["sales", "فروش و سفارش‌ها", "پیگیری شفاف تمام مراحل فروش"],
+  ["inventory", "انبارداری هوشمند", "موجودی دقیق در چند انبار"],
+  ["finance", "مالی و فاکتورها", "تصویر روشن از دخل‌وخرج"],
+  ["team", "مدیریت تیم", "هماهنگی افراد و مسئولیت‌ها"],
+  ["automation", "اتوماسیون کارها", "فرایندهای تکراری، خودکار"],
 ];
 
-const modules: [string, string, string][] = [
-  ["customer", "مدیریت مشتریان", "CRM"],
-  ["shop", "فروش و سفارش‌ها", "SALES"],
-  ["warehouse", "انبارداری چندگانه", "INVENTORY"],
-  ["invoice", "مالی و فاکتورها", "FINANCE"],
-  ["team", "تیم و منابع انسانی", "TEAM"],
-  ["workflow", "اتوماسیون فرایندها", "WORKFLOW"],
-  ["support", "تیکت و پشتیبانی", "SUPPORT"],
-  ["analytics", "گزارش‌ساز مدیریتی", "REPORTS"],
+const steps = [
+  ["01", "فضای کسب‌وکارت را بساز", "اطلاعات مجموعه و ساختار کاری خودت را تعریف کن."],
+  ["02", "ابزارهای موردنیاز را انتخاب کن", "ماژول‌ها را متناسب با نیاز امروزت فعال کن."],
+  ["03", "همه‌چیز را یکپارچه پیش ببر", "کارها، مشتریان و گزارش‌ها را در یک محیط دنبال کن."],
 ];
 
-function BrandMark() {
-  return (
-    <span className="brand-symbol" aria-hidden="true">
-      <svg viewBox="0 0 44 44" fill="none">
-        <path d="M10 7v30M10 22 27 7M10 22l17 15" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M27 7h8v8M27 37h8v-8" stroke="#1CA8B7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </span>
-  );
+function Mark() {
+  return <span className="ws-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 8v32M11 24 29 8M11 24l18 16" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M29 8h8v8M29 40h8v-8" stroke="#1CA6A0" strokeWidth="3" strokeLinecap="round"/></svg></span>;
 }
 
-function Icon({ name }: { name: string }) {
-  return <img className="icon8" src={`https://img.icons8.com/fluency-systems-regular/48/24364b/${name}.png`} alt="" aria-hidden="true" loading="lazy"/>;
-}
-
-function DashboardPreview() {
-  return (
-    <div className="product-stage" aria-label="پیش‌نمایش محیط مدیریت کسبمن">
-      <div className="stage-note stage-note-one"><span className="note-dot mint"/> گزارش امروز <b>آماده است</b></div>
-      <div className="stage-note stage-note-two"><span className="note-check">✓</span> همه بخش‌ها هماهنگ</div>
-      <div className="product-window">
-        <div className="product-topbar">
-          <div className="product-brand"><BrandMark/><b>کسبمن</b></div>
-          <div className="product-top-actions"><span>جستجو در کسب‌وکار</span><i>⌕</i><i>◌</i><i className="avatar">م</i></div>
-        </div>
-        <div className="product-content">
-          <aside className="product-sidebar">
-            <div className="sidebar-active"><Icon name="dashboard"/> <span>داشبورد</span></div>
-            <div><Icon name="customer"/> <span>مشتریان</span></div>
-            <div><Icon name="shop"/> <span>فروش و سفارش</span></div>
-            <div><Icon name="warehouse"/> <span>انبار</span></div>
-            <div><Icon name="invoice"/> <span>امور مالی</span></div>
-            <div><Icon name="team"/> <span>تیم</span></div>
-          </aside>
-          <div className="product-main">
-            <div className="product-heading"><div><small>شنبه، ۹ آذر ۱۴۰۵</small><h3>صبح بخیر، مدیر کسب‌وکار 👋</h3><p>این خلاصه‌ای از وضعیت امروز مجموعه توست.</p></div><button>＋ ثبت مورد جدید</button></div>
-            <div className="metric-grid">
-              <div className="metric"><span>فروش این ماه</span><b>۲۴۸,۶۰۰,۰۰۰</b><small className="metric-up">↗ ۱۲٪ نسبت به ماه قبل</small><div className="metric-line line-a"/></div>
-              <div className="metric"><span>مشتریان فعال</span><b>۱,۲۸۴</b><small className="metric-up">↗ ۸٪ رشد</small><div className="metric-line line-b"/></div>
-              <div className="metric"><span>سفارش‌های باز</span><b>۳۸</b><small className="metric-muted">نیازمند پیگیری</small><div className="metric-line line-c"/></div>
-            </div>
-            <div className="product-lower">
-              <div className="sales-panel"><div className="panel-title"><b>روند فروش</b><span>۶ ماه اخیر⌄</span></div><div className="sales-chart"><div className="chart-y"><i>۲۵۰</i><i>۲۰۰</i><i>۱۵۰</i><i>۱۰۰</i></div><div className="chart-plot"><svg viewBox="0 0 420 140" preserveAspectRatio="none"><defs><linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#28b7bd" stopOpacity=".22"/><stop offset="1" stopColor="#28b7bd" stopOpacity="0"/></linearGradient></defs><path d="M0 112 C30 105 45 85 76 94 S120 62 151 76 S196 52 226 64 S267 30 302 48 S354 20 420 12 V140 H0Z" fill="url(#salesFill)"/><path d="M0 112 C30 105 45 85 76 94 S120 62 151 76 S196 52 226 64 S267 30 302 48 S354 20 420 12" fill="none" stroke="#20a9b5" strokeWidth="3" strokeLinecap="round"/></svg><div className="chart-x"><i>تیر</i><i>مرداد</i><i>شهریور</i><i>مهر</i><i>آبان</i><i>آذر</i></div></div></div></div>
-              <div className="activity-panel"><div className="panel-title"><b>فعالیت‌های اخیر</b><span>مشاهده همه</span></div><div className="activity-row"><i className="activity-icon aqua">↗</i><div><b>سفارش جدید ثبت شد</b><small>فروشگاه مرکزی</small></div><time>۱۰ دقیقه</time></div><div className="activity-row"><i className="activity-icon peach">◎</i><div><b>مشتری جدید اضافه شد</b><small>واحد فروش</small></div><time>۳۵ دقیقه</time></div><div className="activity-row"><i className="activity-icon lilac">✓</i><div><b>فاکتور تأیید شد</b><small>امور مالی</small></div><time>۱ ساعت</time></div></div>
-            </div>
-          </div>
+function MiniDashboard() {
+  return <div className="ws-art">
+    <div className="ws-art-orbit ws-orbit-a"/><div className="ws-art-orbit ws-orbit-b"/>
+    <div className="ws-float ws-float-top"><span className="ws-live-dot"/> گزارش فروش <b>+۱۸٫۶٪</b></div>
+    <div className="ws-dashboard">
+      <div className="ws-dash-head"><div className="ws-dash-brand"><Mark/><b>کسبمن</b></div><div className="ws-dash-user"><span>جستجو در کسب‌وکار</span><i>م</i></div></div>
+      <div className="ws-dash-body">
+        <aside className="ws-dash-nav"><b className="active">▦　داشبورد</b><span>◉　مشتریان</span><span>↗　فروش</span><span>▤　انبار</span><span>▧　مالی</span><span>♧　تیم</span></aside>
+        <div className="ws-dash-main"><small>نمای کلی کسب‌وکار / امروز</small><h3>سلام، روزت پربار ✦</h3>
+          <div className="ws-stat-row"><div><small>فروش این ماه</small><b>۲۴۸,۶۰۰,۰۰۰</b><em>↗ ۱۲٪ رشد</em></div><div><small>مشتریان فعال</small><b>۱,۲۸۴</b><em>↗ ۸٪ رشد</em></div><div><small>سفارش‌های باز</small><b>۳۸</b><em>در انتظار پیگیری</em></div></div>
+          <div className="ws-dash-bottom"><div className="ws-chart"><div className="ws-chart-title"><b>روند فروش</b><small>۶ ماه اخیر</small></div><svg viewBox="0 0 420 150" preserveAspectRatio="none"><defs><linearGradient id="wsfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#27aaa2" stopOpacity=".25"/><stop offset="1" stopColor="#27aaa2" stopOpacity="0"/></linearGradient></defs><path d="M0 125 C40 118 48 84 92 99 S145 65 181 79 S232 40 270 61 S330 18 370 39 S397 17 420 10 V150 H0Z" fill="url(#wsfill)"/><path d="M0 125 C40 118 48 84 92 99 S145 65 181 79 S232 40 270 61 S330 18 370 39 S397 17 420 10" fill="none" stroke="#239f98" strokeWidth="4" strokeLinecap="round"/></svg><div className="ws-months"><span>تیر</span><span>مرداد</span><span>شهریور</span><span>مهر</span><span>آبان</span><span>آذر</span></div></div><div className="ws-tasks"><b>فعالیت‌های اخیر</b><p><i/> سفارش جدید ثبت شد</p><p><i/> مشتری جدید اضافه شد</p><p><i/> فاکتور تأیید شد</p></div></div>
         </div>
       </div>
     </div>
-  );
+    <div className="ws-float ws-float-bottom"><span>✓</span> همه بخش‌ها هماهنگ و متصل</div>
+  </div>;
 }
 
 export default function HomePage() {
-  return (
-    <main className="kasbeman-site">
-      <header className="site-header">
-        <div className="site-container header-inner">
-          <Link href="/" className="site-brand"><BrandMark/><span><b>کسبمن</b><small>KASBEMAN</small></span></Link>
-          <nav className="site-nav"><a href="#platform">پلتفرم</a><a href="#modules">امکانات</a><a href="#how">نحوه کار</a><a href="#about">درباره کسبمن</a></nav>
-          <div className="header-actions"><Link href="/login" className="login-link">ورود</Link><Link href="/signup" className="header-cta">شروع رایگان <span>←</span></Link></div>
-        </div>
-      </header>
+  return <main className="ws-site">
+    <header className="ws-header"><div className="ws-wrap ws-header-inner">
+      <Link href="/" className="ws-brand"><Mark/><span><b>کسبمن</b><small>KASBEMAN</small></span></Link>
+      <nav><a href="#platform">پلتفرم</a><a href="#modules">امکانات</a><a href="#journey">مسیر شروع</a><a href="#about">درباره ما</a></nav>
+      <div className="ws-head-actions"><Link href="/login">ورود</Link><Link href="/signup" className="ws-head-cta">شروع رایگان <span>←</span></Link></div>
+    </div></header>
 
-      <section className="hero-section">
-        <div className="site-container">
-          <div className="hero-copy">
-            <div className="hero-eyebrow"><span/> مدیریت هوشمند، برای کسب‌وکارهای رو به رشد</div>
-            <h1>کسب‌وکارت را<br/><em>یک قدم جلوتر</em> ببر.</h1>
-            <p>مشتری، فروش، انبار، مالی و تیم؛ همه ابزارهای مهم کسب‌وکارت در یک فضای یکپارچه، ساده و قابل توسعه.</p>
-            <div className="hero-actions"><Link href="/signup" className="primary-cta">رایگان شروع کن <span>←</span></Link><a href="#platform" className="text-cta">با کسبمن آشنا شو <span>⌄</span></a></div>
-            <div className="hero-caption"><span className="caption-line"/> یک سیستم منسجم برای مدیریت بهتر، تصمیم‌های دقیق‌تر و رشد پایدار</div>
-          </div>
-          <DashboardPreview/>
-          <div className="hero-index"><b>01</b><span/> پلتفرم یکپارچه مدیریت کسب‌وکار</div>
-        </div>
-      </section>
+    <section className="ws-hero"><div className="ws-wrap ws-hero-grid">
+      <div className="ws-hero-copy"><span className="ws-kicker"><i/> پلتفرم یکپارچه مدیریت کسب‌وکار</span>
+        <h1>مدیریت کسب‌وکارت،<br/><strong>با یک نگاه.</strong></h1>
+        <p>از مشتری و فروش تا انبار، امور مالی و تیم؛ همه چیز در یک فضای منظم، متصل و همیشه در دسترس.</p>
+        <div className="ws-hero-actions"><Link href="/signup" className="ws-button">رایگان شروع کن <span>←</span></Link><a href="#platform" className="ws-quiet-link">کشف امکانات کسبمن <span>⌄</span></a></div>
+        <div className="ws-trust-note"><span>✦</span> ساخته‌شده برای کسب‌وکارهایی که رو به رشدند</div>
+      </div>
+      <MiniDashboard/>
+    </div><div className="ws-hero-bottom"><div className="ws-wrap"><span>01</span><i/> یک سیستم، تمام جریان کسب‌وکار</div></div></section>
 
-      <section className="proof-strip" id="platform">
-        <div className="site-container proof-inner"><div><b>یکپارچه</b><span>همه بخش‌ها در یک محیط</span></div><i/><div><b>ماژولار</b><span>متناسب با نیاز هر کسب‌وکار</span></div><i/><div><b>قابل توسعه</b><span>آماده رشد در آینده</span></div><i/><div><b>فارسی‌محور</b><span>طراحی‌شده برای بازار ایران</span></div></div>
-      </section>
+    <section className="ws-proof" id="platform"><div className="ws-wrap ws-proof-grid">
+      <div className="ws-proof-intro"><small>کسبمن در یک نگاه</small><b>مدیریت، یکپارچه‌تر از همیشه</b></div>
+      <div><b>یکپارچه</b><span>اطلاعات در یک نقطه</span></div><div><b>ماژولار</b><span>متناسب با نیاز شما</span></div><div><b>قابل توسعه</b><span>همراه با رشد کسب‌وکار</span></div><div><b>فارسی‌محور</b><span>برای کسب‌وکارهای ایران</span></div>
+    </div></section>
 
-      <section className="intro-section">
-        <div className="site-container intro-layout"><div className="section-side"><span className="eyebrow-number">01 / چرا کسبمن</span><span className="side-vertical">BUSINESS MANAGEMENT PLATFORM</span></div><div className="intro-main"><span className="section-kicker">مدیریت، بدون پراکندگی</span><h2>به‌جای چندین ابزار جدا،<br/><strong>یک تصویر کامل داشته باش.</strong></h2><p>وقتی اطلاعات مشتری، فروش، موجودی و امور مالی در ابزارهای مختلف پخش شده باشند، تصمیم‌گیری سخت می‌شود. کسبمن این بخش‌ها را کنار هم قرار می‌دهد تا کنترل بیشتری روی جریان روزانه کسب‌وکارت داشته باشی.</p><div className="intro-link"><Link href="/signup">شروع تجربه کسبمن <span>←</span></Link></div></div></div>
-      </section>
+    <section className="ws-intro"><div className="ws-wrap ws-intro-grid"><div className="ws-section-index"><span>01 / رویکرد کسبمن</span><i>BUSINESS, IN ONE PLACE</i></div><div><span className="ws-kicker">پراکندگی را تمام کن</span><h2>همه بخش‌ها کنار هم؛<br/><strong>تصمیم‌ها شفاف‌تر.</strong></h2><p>وقتی اطلاعات مشتری، فروش، موجودی و امور مالی در ابزارهای جداگانه باشند، دیدن تصویر کامل سخت می‌شود. کسبمن این بخش‌ها را به هم متصل می‌کند تا با نظم بیشتر، کنترل دقیق‌تری روی کارهای روزانه داشته باشی.</p><Link href="/signup" className="ws-inline-link">با کسبمن آشنا شو <span>←</span></Link></div></div></section>
 
-      <section className="capabilities-section">
-        <div className="site-container"><div className="section-heading"><div><span className="section-kicker">آنچه برای مدیریت لازم داری</span><h2>از کارهای روزمره<br/>تا تصمیم‌های بزرگ.</h2></div><p>یک هسته مرکزی، مجموعه‌ای از ابزارهای هماهنگ و فضایی که با بزرگ‌تر شدن کسب‌وکارت همراهت می‌ماند.</p></div>
-          <div className="capability-grid">{capabilities.map((item)=><article className="capability-card" key={item.number}><div className="capability-top"><span>{item.number}</span><Icon name={item.icon}/></div><h3>{item.title}</h3><p>{item.body}</p><div className="capability-bottom"><span>بیشتر بدانید</span><b>↗</b></div></article>)}</div>
-        </div>
-      </section>
+    <section className="ws-showcase"><div className="ws-wrap"><div className="ws-section-heading"><div><span className="ws-kicker">امکانات در خدمت رشد</span><h2>از جزئیات روزانه<br/>تا تصویر بزرگ‌تر.</h2></div><p>ابزارهایی که با هم کار می‌کنند؛ برای اینکه به‌جای جابه‌جایی میان چندین نرم‌افزار، روی اداره کسب‌وکارت تمرکز کنی.</p></div>
+      <div className="ws-showcase-grid">
+        <article className="ws-showcase-card ws-showcase-large"><div className="ws-showcase-art ws-art-crm"><div className="ws-window-bar"><i/><i/><i/></div><div className="ws-crm-row"><b>مشتریان</b><span>+ افزودن مشتری</span></div><div className="ws-crm-lines"><i/><i/><i/><i/></div><div className="ws-crm-bubble">۱٬۲۸۴ <small>مشتری فعال</small></div></div><div className="ws-showcase-text"><small>01 / CRM</small><h3>رابطه‌ای ماندگار با مشتری</h3><p>اطلاعات، پیگیری‌ها و تاریخچه ارتباط با مشتریان را در یک مسیر منظم مدیریت کن.</p></div></article>
+        <article className="ws-showcase-card"><div className="ws-showcase-art ws-art-stock"><div className="ws-stock-box box-one"/><div className="ws-stock-box box-two"/><div className="ws-stock-box box-three"/><div className="ws-stock-label">موجودی انبار <b>به‌روز</b></div></div><div className="ws-showcase-text"><small>02 / INVENTORY</small><h3>کنترل دقیق موجودی</h3><p>چند انبار، انتقال کالا و گزارش گردش موجودی.</p></div></article>
+        <article className="ws-showcase-card"><div className="ws-showcase-art ws-art-finance"><div className="ws-finance-sheet"><small>گزارش مالی</small><b>۲۴۸,۶۰۰,۰۰۰</b><span>روند درآمد ماهانه</span><i/></div></div><div className="ws-showcase-text"><small>03 / FINANCE</small><h3>تصویر روشن از امور مالی</h3><p>فاکتورها، حساب‌ها و گزارش‌ها در یک نمای شفاف.</p></div></article>
+      </div>
+    </div></section>
 
-      <section className="modules-section" id="modules"><div className="site-container"><div className="modules-heading"><div><span className="section-kicker">یک پلتفرم، ماژول‌های متصل</span><h2>هر بخش کسب‌وکار،<br/><strong>در جای درست خودش.</strong></h2></div><p>از امکانات پایه شروع کن و هر زمان که نیاز داشتی، بخش‌های بیشتری را به سیستم مدیریتت اضافه کن.</p></div><div className="modules-grid">{modules.map(([icon,title,code],i)=><div className="module-card" key={code}><div className="module-card-head"><span>{String(i+1).padStart(2,"0")}</span><Icon name={icon}/></div><b>{title}</b><small>{code}</small><span className="module-arrow">↗</span></div>)}</div></div></section>
+    <section className="ws-modules" id="modules"><div className="ws-wrap"><div className="ws-section-heading"><div><span className="ws-kicker">یک هسته، ابزارهای متصل</span><h2>هر بخش کسب‌وکار،<br/><strong>در جای خودش.</strong></h2></div><p>با امکانات پایه شروع کن و هر زمان که لازم بود، قابلیت‌های بیشتری را به فضای کاری خودت اضافه کن.</p></div>
+      <div className="ws-module-grid">{modules.map(([key,title,desc],i)=><article className="ws-module" key={key}><span className="ws-module-no">0{i+1}</span><div className="ws-module-icon">{["◉","↗","▤","▧","♧","⌘"][i]}</div><h3>{title}</h3><p>{desc}</p><span className="ws-module-arrow">↗</span></article>)}</div>
+    </div></section>
 
-      <section className="workflow-section" id="how"><div className="site-container workflow-layout"><div className="workflow-copy"><span className="section-kicker">شروعی ساده، مسیری روشن</span><h2>مدیریت بهتر،<br/><strong>قدم‌به‌قدم.</strong></h2><p>قرار نیست از روز اول همه‌چیز را تغییر بدهی. کسبمن کمک می‌کند آرام و مرحله‌ای، کارها را منظم‌تر کنی.</p><Link href="/signup" className="workflow-link">حساب کاربری بساز <span>←</span></Link></div><div className="workflow-steps"><div className="workflow-step"><span>۱</span><div><b>فضای کسب‌وکارت را بساز</b><p>اطلاعات اولیه و ساختار مجموعه را تعریف کن.</p></div></div><div className="workflow-step"><span>۲</span><div><b>ابزارهای موردنیازت را فعال کن</b><p>ماژول‌ها را متناسب با روش کار خودت انتخاب کن.</p></div></div><div className="workflow-step"><span>۳</span><div><b>همه‌چیز را یکپارچه مدیریت کن</b><p>اطلاعات را دنبال کن و با دید روشن‌تر تصمیم بگیر.</p></div></div></div></div></section>
+    <section className="ws-journey" id="journey"><div className="ws-wrap ws-journey-grid"><div className="ws-journey-copy"><span className="ws-kicker">شروعی ساده و مرحله‌ای</span><h2>یک قدم در هر زمان؛<br/><strong>همراه با رشد تو.</strong></h2><p>برای استفاده از کسبمن لازم نیست همه‌چیز را یک‌باره تغییر بدهی. از نیازهای امروز شروع کن و قدم‌به‌قدم سیستم کاری‌ات را گسترش بده.</p><Link href="/signup" className="ws-inline-link">ساخت فضای کسب‌وکار <span>←</span></Link></div><div className="ws-timeline">{steps.map(([n,t,d])=><div className="ws-step" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div></div>)}</div></div></section>
 
-      <section className="closing-section" id="about"><div className="site-container closing-inner"><div><span className="section-kicker">مسیر رشد از همین‌جا شروع می‌شود</span><h2>آماده‌ای کسب‌وکارت<br/><strong>منظم‌تر پیش برود؟</strong></h2><p>کسبمن؛ کسب‌وکارت، یک قدم جلوتر.</p></div><Link href="/signup" className="closing-cta">شروع رایگان با کسبمن <span>←</span></Link><div className="closing-watermark">K</div></div></section>
+    <section className="ws-about" id="about"><div className="ws-wrap ws-about-grid"><div><span className="ws-kicker">برای امروز و فردای کسب‌وکار</span><h2>فقط یک نرم‌افزار نیست؛<br/><strong>زیرساخت نظم و رشد است.</strong></h2></div><div className="ws-about-points"><p><b>یک تجربه منسجم</b><span>بخش‌های مختلف کسب‌وکار در یک محیط هماهنگ.</span></p><p><b>قابل گسترش</b><span>ساختاری ماژولار که با نیازهای جدید همراه می‌شود.</span></p><p><b>داده‌های قابل اتکا</b><span>اطلاعات منظم برای تصمیم‌گیری آگاهانه‌تر.</span></p></div></div></section>
 
-      <footer className="site-footer"><div className="site-container footer-main"><Link href="/" className="site-brand"><BrandMark/><span><b>کسبمن</b><small>KASBEMAN</small></span></Link><p>یک فضای یکپارچه برای مدیریت بهتر کسب‌وکار.</p><div className="footer-links"><Link href="/login">ورود</Link><Link href="/signup">ثبت‌نام</Link><a href="#modules">امکانات</a></div></div><div className="site-container footer-bottom"><span>© {new Date().getFullYear()} کسبمن. تمامی حقوق محفوظ است.</span><span>کسب‌وکارت، یک قدم جلوتر.</span></div></footer>
-    </main>
-  );
+    <section className="ws-cta"><div className="ws-wrap ws-cta-inner"><div><span className="ws-kicker">قدم بعدی را بردار</span><h2>وقتشه کسب‌وکارت<br/><strong>منظم‌تر پیش بره.</strong></h2><p>کسبمن؛ کسب‌وکارت، یک قدم جلوتر.</p></div><Link href="/signup" className="ws-button ws-button-light">شروع رایگان با کسبمن <span>←</span></Link><div className="ws-cta-mark">K</div></div></section>
+
+    <footer className="ws-footer"><div className="ws-wrap ws-footer-main"><Link href="/" className="ws-brand"><Mark/><span><b>کسبمن</b><small>KASBEMAN</small></span></Link><p>یک فضای یکپارچه برای مدیریت بهتر کسب‌وکار.</p><div><Link href="/login">ورود</Link><Link href="/signup">ثبت‌نام</Link><a href="#modules">امکانات</a></div></div><div className="ws-wrap ws-footer-bottom"><span>© {new Date().getFullYear()} کسبمن. تمامی حقوق محفوظ است.</span><span>کسب‌وکارت، یک قدم جلوتر.</span></div></footer>
+  </main>;
 }
