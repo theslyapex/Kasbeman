@@ -21,7 +21,8 @@ if [[ "${KASBEMAN_LOCAL_SUPABASE:-0}" != "1" ]]; then
     -f supabase/migrations/20261129170000_notifications_realtime.sql \
     -f supabase/migrations/20261129180000_tasks_reminders_core.sql \
     -f supabase/migrations/20261129193000_suppliers_purchasing_core.sql \
-    -f supabase/migrations/20261129194000_purchase_order_submission.sql
+    -f supabase/migrations/20261129194000_purchase_order_submission.sql \
+    -f supabase/migrations/20261129195000_purchase_order_draft_rpc.sql
 fi
 
 psql -v ON_ERROR_STOP=1 \
