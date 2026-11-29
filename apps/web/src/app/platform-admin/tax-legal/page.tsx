@@ -83,7 +83,7 @@ export default async function PlatformTaxLegalAdminPage({
 
   const [sourcesResult, documentsResult, versionsResult] = await Promise.all([
     supabase.from("tax_legal_sources")
-      .select("id,title,authority,canonical_url,is_primary_source,trust_level,is_active")
+      .select("id,title,authority,canonical_url,source_scope,is_primary_source,trust_level,is_active")
       .order("title").limit(200),
     supabase.from("tax_legal_documents")
       .select("id,document_type,title,canonical_identifier,lifecycle_status,source_id,adopted_at,published_at")
