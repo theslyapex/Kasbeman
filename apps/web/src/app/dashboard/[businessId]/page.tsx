@@ -1,0 +1,94 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { signOutAction } from "@/app/actions/auth";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "نمای کلی کسب‌وکار" };
+
+type CountResult = { count: number | null; error: { code?: string } | null };
+
+async function safeCount(query: PromiseLike<CountResult>) {
+  const result = await query;
+  if (result.error && result.error.code !== "42P01" && result.error.code !== "PGRST205") {
+    throw new Error("دریافت آمار فضای کاری انجام نشد.");
+  }
+  return result.count ?? 0;
+}
+
+export default async function BusinessOverviewPage({
+  params,
+}: {
+  params: Promise<{ businessId: string }>;
+}) {
+  const { businessId } = await params;
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) redirect("/login");
+
+  const { data: business, error } = await supabase
+    .from("businesses")
+    .select("id,name,slug,created_at")
+    .eq("id", businessId)
+    .maybeSingle();
+  if (error || !business) notFound();
+
+  const [customers, tickets, members, branches] = await Promise.all([
+    safeCount(supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
+    safeCount(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("business_id", businessId).is("archived_at", null)),
+    safeCount(supabase.from("business_members").select("user_id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
+    safeCount(supabase.from("branches").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
+  ]);
+
+  const modules = [
+    { href: `/dashboard/${businessId}/customers`, number: "۰۱", title: "مدیریت مشتریان", description: "پرونده مشتریان، اطلاعات تماس و آرشیو", value: customers.toLocaleString("fa-IR"), unit: "مشتری فعال" },
+    { href: `/dashboard/${businessId}/tickets`, number: "۰۲", title: "مرکز تیکت", description: "درخواست‌ها، پیگیری‌ها و گفتگوها", value: tickets.toLocaleString("fa-IR"), unit: "تیکت ثبت‌شده" },
+    { href: `/dashboard/${businessId}/members`, number: "۰۳", title: "اعضا و دسترسی‌ها", description: "دعوت همکاران، نقش‌ها و مجوزها", value: members.toLocaleString("fa-IR"), unit: "عضو فعال" },
+  ];
+
+  return (
+    <main className="dashboard-shell">
+      <header className="dashboard-topbar">
+        <Link className="brand" href="/dashboard" aria-label="بازگشت به فهرست کسب‌وکارها">
+          <span className="brand-mark">ک</span><span>کسبمن</span>
+        </Link>
+        <div className="dashboard-topbar-actions">
+          <Link className="back-link" href="/dashboard">همه کسب‌وکارها</Link>
+          <form action={signOutAction}><button className="signout-button" type="submit">خروج از حساب</button></form>
+        </div>
+      </header>
+
+      <section className="dashboard-heading">
+        <span className="section-kicker">BUSINESS OVERVIEW</span>
+        <h1>{business.name}</h1>
+        <p>نمای کلی فضای کاری و دسترسی سریع به ابزارهای مدیریت کسب‌وکار</p>
+        <span className="business-slug" dir="ltr">{business.slug}</span>
+      </section>
+
+      <section className="overview-stats" aria-label="آمار فضای کاری">
+        <article className="overview-stat"><span>اعضای فعال</span><strong>{members.toLocaleString("fa-IR")}</strong><small>همکاران این فضای کاری</small></article>
+        <article className="overview-stat"><span>شعب فعال</span><strong>{branches.toLocaleString("fa-IR")}</strong><small>مکان‌ها و واحدهای کسب‌وکار</small></article>
+        <article className="overview-stat"><span>مشتریان فعال</span><strong>{customers.toLocaleString("fa-IR")}</strong><small>پرونده‌های مشتریان</small></article>
+        <article className="overview-stat"><span>تیکت‌ها</span><strong>{tickets.toLocaleString("fa-IR")}</strong><small>درخواست‌های ثبت‌شده</small></article>
+      </section>
+
+      <section className="business-section">
+        <div className="business-section-heading">
+          <div><h2>ابزارهای فضای کاری</h2><p>ماژول‌های فعال نسخه فعلی کسبمن</p></div>
+        </div>
+        <div className="overview-module-grid">
+          {modules.map((module) => (
+            <Link className="overview-module" href={module.href} key={module.href}>
+              <span className="overview-module-number">{module.number}</span>
+              <h3>{module.title}</h3>
+              <p>{module.description}</p>
+              <div className="overview-module-footer"><strong>{module.value}</strong><span>{module.unit}</span></div>
+              <span className="overview-module-link">ورود به بخش ←</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+      <p className="overview-footnote">امکانات تخصصی و ماژول‌های بیشتر به‌صورت مرحله‌ای به این فضای کاری اضافه می‌شوند.</p>
+    </main>
+  );
+}
