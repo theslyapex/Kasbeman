@@ -70,7 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('به‌روزرسانی وضعیت اعلان انجام نشد.')));
   }
  }
- IconData _icon(String type)=>type=='ticket'?Icons.support_agent_outlined:Icons.receipt_long_outlined;
+ IconData _icon(String type)=>type=='ticket'?Icons.support_agent_outlined:type=='task'?Icons.task_alt_outlined:Icons.receipt_long_outlined;
  String _date(dynamic value) {
   final parsed=DateTime.tryParse(value?.toString()??'');
   if(parsed==null)return '';
