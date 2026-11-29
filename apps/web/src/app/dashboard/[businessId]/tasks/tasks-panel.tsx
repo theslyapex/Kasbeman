@@ -20,6 +20,9 @@ export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:
  const [result,setResult]=useState<TaskActionResult>({});
  const [selectedId,setSelectedId]=useState<string|null>(props.initialTaskId&&props.tasks.some(t=>t.id===props.initialTaskId)?props.initialTaskId:props.tasks[0]?.id??null);
  const [filter,setFilter]=useState("all");
+ const [scope,setScope]=useState("all");
+ const [view,setView]=useState<"list"|"calendar">("list");
+ const [weekStart,setWeekStart]=useState(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;});
  const [query,setQuery]=useState("");
  const [showCreate,setShowCreate]=useState(false);
  const [newBranch,setNewBranch]=useState(props.branches.find(b=>b.isPrimary)?.id??props.branches[0]?.id??"");
@@ -36,7 +39,13 @@ export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:
  const createBranches=props.branches.filter(b=>permissionsFor(b.id).has("tasks.create"));
  const selected=props.tasks.find(t=>t.id===selectedId)??null;
  const selectedPermissions=selected?permissionsFor(selected.branch_id):new Set<string>();
- const visible=useMemo(()=>props.tasks.filter(t=>(filter==="all"||t.status===filter)&&(!query.trim()||[t.title,t.description??""].some(s=>s.toLowerCase().includes(query.trim().toLowerCase())))),[props.tasks,filter,query]);
+ const visible=useMemo(()=>props.tasks.filter(t=>(filter==="all"||t.status===filter)
+  &&(scope==="all"||(scope==="mine"&&t.assignee_user_id===props.userId)||(scope==="created"&&t.created_by===props.userId))
+  &&(!query.trim()||[t.title,t.description??""].some(s=>s.toLowerCase().includes(query.trim().toLowerCase())))),[props.tasks,filter,scope,query,props.userId]);
+ const weekDays=Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d;});
+ const weekLabel=(d:Date)=>d.toLocaleDateString("fa-IR",{day:"numeric",month:"long"});
+ const tasksForDay=(day:Date)=>visible.filter(t=>{if(!t.due_at)return false;const due=new Date(t.due_at);return due.getFullYear()===day.getFullYear()&&due.getMonth()===day.getMonth()&&due.getDate()===day.getDate();});
+ const shiftWeek=(amount:number)=>setWeekStart(current=>{const next=new Date(current);next.setDate(next.getDate()+amount*7);return next;});
  const canCreate=createBranches.length>0;
  const effectiveNewBranch=createBranches.some(b=>b.id===newBranch)?newBranch:createBranches[0]?.id??"";
  const canAssignNew=permissionsFor(effectiveNewBranch||null).has("tasks.assign");
@@ -51,6 +60,36 @@ export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:
    <div><strong>{props.tasks.length.toLocaleString("fa-IR")} وظیفه فعال</strong><span> · پیگیری کارها و موعدها</span></div>
    {canCreate?<button className="form-submit compact-submit" type="button" onClick={()=>setShowCreate(v=>!v)}>+ وظیفه جدید</button>:null}
   </section>
+  <section className="task-view-toolbar" aria-label="نمایش وظایف">
+   <div className="task-scope-tabs">
+    <button type="button" className={scope==="all"?"is-active":""} onClick={()=>setScope("all")}>همه</button>
+    <button type="button" className={scope==="mine"?"is-active":""} onClick={()=>setScope("mine")}>مسئولیت من</button>
+    <button type="button" className={scope==="created"?"is-active":""} onClick={()=>setScope("created")}>ایجادشده توسط من</button>
+   </div>
+   <div className="task-view-tabs">
+    <button type="button" className={view==="list"?"is-active":""} onClick={()=>setView("list")}>فهرست</button>
+    <button type="button" className={view==="calendar"?"is-active":""} onClick={()=>setView("calendar")}>تقویم هفتگی</button>
+   </div>
+  </section>
+  {view==="calendar"?<section className="team-card task-calendar">
+   <header className="task-calendar-header">
+    <button type="button" onClick={()=>shiftWeek(-1)}>هفته قبل</button>
+    <strong>{weekLabel(weekStart)} تا {weekLabel(weekDays[6])}</strong>
+    <button type="button" onClick={()=>shiftWeek(1)}>هفته بعد</button>
+   </header>
+   <div className="task-calendar-grid">
+    {weekDays.map(day=><section className="task-calendar-day" key={day.toISOString()}>
+     <header><strong>{day.toLocaleDateString("fa-IR",{weekday:"long"})}</strong><small>{weekLabel(day)}</small></header>
+     <div className="task-calendar-day-list">
+      {tasksForDay(day).map(task=><button type="button" key={task.id} className={"task-calendar-item"+(selected?.id===task.id?" is-selected":"")} onClick={()=>{setSelectedId(task.id);beginEdit(task);setResult({});}}>
+       <strong>{task.title}</strong><small>{statusLabels[task.status]??task.status} · {priorityLabels[task.priority]??task.priority}</small>
+      </button>)}
+      {!tasksForDay(day).length?<span className="task-calendar-empty">بدون وظیفه</span>:null}
+     </div>
+    </section>)}
+   </div>
+   <p className="team-muted">وظایف بدون موعد در تقویم نمایش داده نمی‌شوند.</p>
+  </section>:null}
   {showCreate&&canCreate?<section className="team-card task-create-card">
    <h2>ثبت وظیفه جدید</h2>
    <form className="team-form" onSubmit={submitCreate}>
@@ -68,7 +107,7 @@ export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:
     <button className="form-submit" disabled={busy} type="submit">{busy?"در حال ثبت...":"ثبت وظیفه"}</button>
    </form>
   </section>:null}
-  <div className="ticket-layout task-layout">
+  {view==="list"?<div className="ticket-layout task-layout">
    <section className="team-card ticket-list-card">
     <div className="ticket-list-tools"><input aria-label="جست‌وجوی وظایف" placeholder="جست‌وجو در وظایف..." value={query} onChange={e=>setQuery(e.target.value)}/>
      <select aria-label="فیلتر وضعیت وظایف" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه وضعیت‌ها</option>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
@@ -103,6 +142,6 @@ export function TasksPanel(props:{businessId:string;initialTaskId?:string;tasks:
      {selected.ticket_id?<p className="team-muted">مرتبط با تیکت: <a href={`/dashboard/${props.businessId}/tickets?ticketId=${selected.ticket_id}`}>مشاهده تیکت</a></p>:null}
     </>:<div className="ticket-empty-detail"><h2>یک وظیفه را انتخاب کنید</h2><p>برای مشاهده جزئیات و مدیریت موعد، یک وظیفه را از فهرست انتخاب کنید.</p></div>}
    </section>
-  </div>
+  </div>:null}
  </div>;
 }
