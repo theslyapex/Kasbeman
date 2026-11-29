@@ -34,17 +34,19 @@ export default async function BusinessOverviewPage({
     .maybeSingle();
   if (error || !business) notFound();
 
-  const [customers, tickets, members, branches] = await Promise.all([
+  const [customers, tickets, members, branches, products] = await Promise.all([
     safeCount(supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
     safeCount(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("business_id", businessId).is("archived_at", null)),
     safeCount(supabase.from("business_members").select("user_id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
     safeCount(supabase.from("branches").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
+    safeCount(supabase.from("products").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active")),
   ]);
 
   const modules = [
     { href: `/dashboard/${businessId}/customers`, number: "۰۱", title: "مدیریت مشتریان", description: "پرونده مشتریان، اطلاعات تماس و آرشیو", value: customers.toLocaleString("fa-IR"), unit: "مشتری فعال" },
     { href: `/dashboard/${businessId}/tickets`, number: "۰۲", title: "مرکز تیکت", description: "درخواست‌ها، پیگیری‌ها و گفتگوها", value: tickets.toLocaleString("fa-IR"), unit: "تیکت ثبت‌شده" },
     { href: `/dashboard/${businessId}/members`, number: "۰۳", title: "اعضا و دسترسی‌ها", description: "دعوت همکاران، نقش‌ها و مجوزها", value: members.toLocaleString("fa-IR"), unit: "عضو فعال" },
+    { href: `/dashboard/${businessId}/products`, number: "۰۴", title: "کالاها و خدمات", description: "کاتالوگ کالا، خدمات و قیمت‌های پایه", value: products.toLocaleString("fa-IR"), unit: "قلم فعال" },
   ];
 
   return (
@@ -59,6 +61,7 @@ export default async function BusinessOverviewPage({
         </div>
       </header>
 
+      <WorkspaceNavigation businessId={businessId} active="overview" />
       <section className="dashboard-heading">
         <span className="section-kicker">BUSINESS OVERVIEW</span>
         <h1>{business.name}</h1>
