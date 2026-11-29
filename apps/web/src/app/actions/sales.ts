@@ -59,3 +59,55 @@ export async function confirmSaleAction(input: { businessId: string; saleId: str
   revalidatePath(`/dashboard/${parsed.data.businessId}`);
   return { notice: "فاکتور تأیید شد و موجودی کالاهای انبار به‌روزرسانی شد." };
 }
+
+
+const receiptSchema = z.object({
+  businessId: z.string().uuid(), saleId: z.string().uuid(),
+  amount: z.number().finite().positive().max(999999999999),
+  paymentMethod: z.enum(["cash", "card", "bank_transfer", "cheque", "other"]),
+  idempotencyKey: z.string().uuid(),
+  reference: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+export async function recordCustomerReceiptAction(input: unknown): Promise<SalesActionResult> {
+  const parsed = receiptSchema.safeParse(input);
+  if (!parsed.success) return { error: "اطلاعات دریافت وجه معتبر نیست." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const v = parsed.data;
+  const { error } = await supabase.rpc("record_customer_receipt", {
+    p_sale_id: v.saleId, p_amount: v.amount, p_payment_method: v.paymentMethod,
+    p_idempotency_key: v.idempotencyKey, p_reference: v.reference || null, p_notes: v.notes || null,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "مجوز ثبت دریافت وجه برای این شعبه را ندارید." };
+    if (error.code === "23514") return { error: "مبلغ از مانده قابل دریافت فاکتور بیشتر است." };
+    if (error.code === "22023") return { error: "اطلاعات دریافت یا کلید درخواست تکراری معتبر نیست." };
+    if (error.code === "P0002") return { error: "فاکتور مشتری پیدا نشد یا هنوز تأیید نشده است." };
+    return { error: errorMessage(error.code) };
+  }
+  revalidatePath(`/dashboard/${v.businessId}/sales`);
+  revalidatePath(`/dashboard/${v.businessId}`);
+  return { notice: "دریافت وجه با موفقیت ثبت شد." };
+}
+
+export async function reverseCustomerReceiptAction(input: { businessId: string; receiptId: string; reason: string }): Promise<SalesActionResult> {
+  const parsed = z.object({ businessId: z.string().uuid(), receiptId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).safeParse(input);
+  if (!parsed.success) return { error: "علت برگشت باید حداقل ۳ و حداکثر ۵۰۰ نویسه باشد." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const { error } = await supabase.rpc("reverse_customer_receipt", {
+    p_receipt_id: parsed.data.receiptId, p_reason: parsed.data.reason,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "مجوز برگشت دریافت وجه را ندارید." };
+    if (error.code === "23505") return { error: "این دریافت قبلاً برگشت خورده است." };
+    if (error.code === "22023") return { error: "علت برگشت معتبر نیست." };
+    return { error: errorMessage(error.code) };
+  }
+  revalidatePath(`/dashboard/${parsed.data.businessId}/sales`);
+  revalidatePath(`/dashboard/${parsed.data.businessId}`);
+  return { notice: "برگشت دریافت ثبت شد؛ سوابق قبلی حذف نشده‌اند." };
+}
