@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NotificationsIndicator } from "./notifications-indicator";
 
 type WorkspaceNavigationProps = {
   businessId: string;
@@ -24,7 +25,7 @@ const items = [
 export function WorkspaceNavigation({ businessId, active }: WorkspaceNavigationProps) {
   return (
     <nav className="workspace-navigation" aria-label="ناوبری فضای کاری">
-      {items.map((item) => (
+      {items.filter((item) => item.key !== "notifications").map((item) => (
         <Link
           key={item.key}
           href={`/dashboard/${businessId}${item.suffix}`}
@@ -34,6 +35,7 @@ export function WorkspaceNavigation({ businessId, active }: WorkspaceNavigationP
           {item.label}
         </Link>
       ))}
+      <NotificationsIndicator businessId={businessId} />
     </nav>
   );
 }
