@@ -28,7 +28,7 @@ export default async function BusinessProductsPage({ params }: { params: Promise
     : { data: [] as { permission_key: string }[] };
   const permissions = new Set((rolePermissions ?? []).map(x => x.permission_key));
   const { data: products, error: productsError } = await supabase.from("products")
-    .select("id,name,sku,barcode,product_type,unit_name,sale_price,purchase_price,status")
+    .select("id,name,sku,barcode,product_type,unit_name,sale_price,purchase_price,status,description")
     .eq("business_id", businessId).order("name").limit(500);
 
   const missingSchema = productsError?.code === "42P01" || productsError?.code === "PGRST205";
