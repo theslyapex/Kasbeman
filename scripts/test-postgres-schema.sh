@@ -15,7 +15,8 @@ if [[ "${KASBEMAN_LOCAL_SUPABASE:-0}" != "1" ]]; then
     -f supabase/migrations/20261128100000_add_missing_fk_indexes.sql \
     -f supabase/migrations/20261128124155_crm_customer_core.sql \
     -f supabase/migrations/20261128124535_ticketing_core.sql \
-    -f supabase/migrations/20261128124834_sales_inventory_core.sql
+    -f supabase/migrations/20261128124834_sales_inventory_core.sql \
+    -f supabase/migrations/20261129150000_sale_cost_snapshot.sql
 fi
 
 psql -v ON_ERROR_STOP=1 \
