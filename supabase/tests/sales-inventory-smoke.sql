@@ -387,6 +387,7 @@ SELECT public.create_sale_draft(
 ) AS sale_id \gset
 
 SELECT public.confirm_sale(:'sale_id'::uuid);
+SELECT set_config('kasbeman.test_sale_id', :'sale_id', false);
 
 -- Cost is snapshotted from purchase_price when the draft is confirmed.
 DO $
