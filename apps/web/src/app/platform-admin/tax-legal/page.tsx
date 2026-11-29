@@ -168,7 +168,7 @@ export default async function PlatformTaxLegalAdminPage({
           <section className="business-section">
             <div className="business-section-heading"><div><h2>۳. ایجاد نسخه و ورود مواد قانونی</h2><p>برای هر نسخه، تاریخ اعتبار و SHA-256 فایل منبع ثبت می‌شود. مواد فقط تا پیش از تأیید قابل افزودن هستند.</p></div></div>
             <form action={createTaxLegalVersionAction} className="tax-admin-form">
-              <label>سند<select name="documentId" required defaultValue=""><option value="" disabled>انتخاب سند</option>{documents.filter((d) => d.lifecycle_status === "draft" || d.lifecycle_status === "under_review").map((doc) => <option key={doc.id} value={doc.id}>{doc.title} · {statusLabels[doc.lifecycle_status]}</option>)}</select></label>
+              <label>سند<select name="documentId" required defaultValue=""><option value="" disabled>انتخاب سند</option>{documents.filter((d) => d.lifecycle_status === "draft" || d.lifecycle_status === "under_review" || d.lifecycle_status === "published").map((doc) => <option key={doc.id} value={doc.id}>{doc.title} · {statusLabels[doc.lifecycle_status]}</option>)}</select></label>
               <label>شماره نسخه<input name="versionNumber" type="number" min="1" max="9999" required defaultValue="1" /></label>
               <label>شروع اعتبار<input name="validFrom" type="date" required /></label>
               <label>پایان اعتبار (اختیاری)<input name="validUntil" type="date" /></label>
@@ -203,11 +203,11 @@ export default async function PlatformTaxLegalAdminPage({
                       <code>{document.id}</code>
                     </div>
                     <p className="overview-footnote">منبع: {sourceById.get(document.source_id)?.title ?? "نامشخص"}</p>
-                    {document.lifecycle_status === "draft" && docVersions.some((v) => v.review_status === "pending") ? <form action={submitTaxLegalDocumentAction}><input type="hidden" name="documentId" value={document.id} /><button className="tax-admin-secondary" type="submit">ارسال سند برای بازبینی</button></form> : null}
+                    {(document.lifecycle_status === "draft" || document.lifecycle_status === "published") && docVersions.some((v) => v.review_status === "pending") ? <form action={submitTaxLegalDocumentAction}><input type="hidden" name="documentId" value={document.id} /><button className="tax-admin-secondary" type="submit">ارسال سند برای بازبینی</button></form> : null}
                     {docVersions.map((version) => (
                       <div className="tax-admin-version" key={version.id}>
                         <div><strong>نسخه {version.version_number.toLocaleString("fa-IR")} · {statusLabels[version.review_status]}</strong><small>اعتبار از {new Date(version.valid_from + "T00:00:00").toLocaleDateString("fa-IR")} {version.valid_until ? "تا " + new Date(version.valid_until + "T00:00:00").toLocaleDateString("fa-IR") : "به بعد"} · {version.published_at ? "منتشرشده" : "منتشرنشده"}</small><a href={version.source_url} target="_blank" rel="noopener noreferrer">بازکردن منبع نسخه ↗</a><code>{version.id}</code></div>
-                        {document.lifecycle_status === "under_review" && version.review_status === "pending" ? (
+                        {(document.lifecycle_status === "under_review" || document.lifecycle_status === "published") && version.review_status === "pending" ? (
                           <form action={reviewTaxLegalVersionAction} className="tax-admin-inline-form">
                             <input type="hidden" name="versionId" value={version.id} />
                             <input name="notes" maxLength={3000} placeholder="یادداشت بازبین (اختیاری)" />
@@ -216,7 +216,7 @@ export default async function PlatformTaxLegalAdminPage({
                             <button className="tax-admin-danger" name="decision" value="rejected" type="submit">رد نسخه</button>
                           </form>
                         ) : null}
-                        {document.lifecycle_status === "under_review" && version.review_status === "verified" && !version.published_at ? (
+                        {(document.lifecycle_status === "under_review" || document.lifecycle_status === "published") && version.review_status === "verified" && !version.published_at ? (
                           <form action={publishTaxLegalVersionAction}><input type="hidden" name="versionId" value={version.id} /><button className="tax-search-button" type="submit">انتشار نسخه تأییدشده</button></form>
                         ) : null}
                       </div>
