@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,6 +36,15 @@ class _PurchasingScreenState extends State<PurchasingScreen>
   List<Map<String, dynamic>> _receipts = [];
 
   String get _businessId => widget.membership.businessId;
+
+  String _newIdempotencyKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
   bool can(String key) => widget.permissions.contains(key);
   bool get _canRead => can('purchasing.orders.read');
   bool get _canManage => can('purchasing.orders.manage');
@@ -43,12 +54,17 @@ class _PurchasingScreenState extends State<PurchasingScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 2, vsync: this)..addListener(_onTabChanged);
     _load();
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _tabs.removeListener(_onTabChanged);
     _tabs.dispose();
     super.dispose();
   }
@@ -335,7 +351,7 @@ class _PurchasingScreenState extends State<PurchasingScreen>
         await _perform(() async {
           await _db.rpc('receive_purchase_order', params: {
             'p_purchase_order_id': order['id'],
-            'p_idempotency_key': const Uuid().v4(),
+            'p_idempotency_key': _newIdempotencyKey(),
             'p_items': receiveLines,
             'p_note': note.text.trim().isEmpty ? null : note.text.trim(),
           });
