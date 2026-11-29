@@ -449,6 +449,8 @@ create policy accounting_accounts_read
   using (
     (select private.has_business_permission(business_id, 'finance.accounts.read', null))
     or (select private.has_business_permission(business_id, 'finance.accounts.manage', null))
+    or (select private.has_business_permission(business_id, 'finance.journals.manage', null))
+    or (select private.has_business_permission(business_id, 'finance.journals.post', null))
   );
 create policy accounting_accounts_insert
   on public.accounting_accounts for insert to authenticated
