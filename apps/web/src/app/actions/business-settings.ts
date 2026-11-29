@@ -25,7 +25,7 @@ export async function updateBusinessSettingsAction(input: unknown): Promise<Busi
   const { businessId, name, slug } = parsed.data;
   const { data, error } = await supabase
     .from("businesses")
-    .update({ name, slug, updated_at: new Date().toISOString() })
+    .update({ name, slug })
     .eq("id", businessId)
     .select("id")
     .maybeSingle();
