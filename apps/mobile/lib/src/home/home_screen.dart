@@ -5,6 +5,7 @@ import '../inventory/inventory_screen.dart';
 import '../team/team_screen.dart';
 import '../workspace/business_settings_screen.dart';
 import '../tickets/tickets_screen.dart';
+import '../search/global_search_screen.dart';
 import '../workspace/branch_selection_store.dart';
 import '../workspace/create_branch_screen.dart';
 import '../workspace/manage_branches_screen.dart';
@@ -404,6 +405,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                       ),
                                     ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => GlobalSearchScreen(
+                                            membership: widget.membership,
+                                            branch: selected,
+                                            permissions: result.permissions,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.search),
+                                      label: const Text('جست‌وجوی سراسری'),
+                                    ),
+                                  ),
                                   if (result.permissions.contains('tickets.read') ||
                                       result.permissions.contains('tickets.create'))
                                     Padding(
