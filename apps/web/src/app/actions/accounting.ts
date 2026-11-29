@@ -8,7 +8,7 @@ const decimalAmountSchema = z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{
 
 function decimalToMinorUnits(value: string): bigint {
   const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
+  return BigInt(whole) * BigInt(100) + BigInt((fraction + "00").slice(0, 2));
 }
 
 const lineSchema = z.object({
@@ -19,7 +19,7 @@ const lineSchema = z.object({
 }).superRefine((line, context) => {
   const debit = decimalToMinorUnits(line.debit);
   const credit = decimalToMinorUnits(line.credit);
-  if ((debit > 0n && credit > 0n) || (debit === 0n && credit === 0n)) {
+  if ((debit > BigInt(0) && credit > BigInt(0)) || (debit === BigInt(0) && credit === BigInt(0))) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: "هر ردیف باید دقیقاً یک مبلغ بدهکار یا بستانکار داشته باشد.",
