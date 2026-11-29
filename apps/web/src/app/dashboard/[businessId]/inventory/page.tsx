@@ -25,7 +25,7 @@ export default async function BusinessInventoryPage({ params }: { params: Promis
   const permissions = new Set((rolePermissions ?? []).map(x => x.permission_key));
   const [branchesResult, warehousesResult, productsResult, balancesResult, movementsResult] = await Promise.all([
     supabase.from("branches").select("id,name").eq("business_id", businessId).eq("status", "active").order("name"),
-    supabase.from("warehouses").select("id,branch_id,name,code").eq("business_id", businessId).eq("status", "active").order("name"),
+    supabase.from("warehouses").select("id,branch_id,name,code,is_default,status").eq("business_id", businessId).order("name"),
     supabase.from("products").select("id,name,sku,unit_name").eq("business_id", businessId).eq("status", "active").eq("product_type", "goods").order("name").limit(500),
     supabase.from("stock_balances").select("warehouse_id,product_id,quantity_on_hand").eq("business_id", businessId).limit(1000),
     supabase.from("stock_movements").select("id,movement_type,quantity,note,created_at,product_id,from_warehouse_id,to_warehouse_id").eq("business_id", businessId).order("created_at", {ascending:false}).limit(30),
@@ -42,6 +42,6 @@ export default async function BusinessInventoryPage({ params }: { params: Promis
     <InventoryPanel businessId={businessId} branches={branchesResult.data ?? []} warehouses={warehousesResult.data ?? []}
       products={productsResult.data ?? []} balances={balancesResult.data ?? []} movements={movementsResult.data ?? []}
       canRead={permissions.has("inventory.stock.read") && !missingSchema}
-      canManage={permissions.has("inventory.stock.manage") && !missingSchema} />
+      canManage={permissions.has("inventory.stock.manage") && !missingSchema}\n      canManageWarehouses={permissions.has("inventory.warehouses.manage") && !missingSchema} />
   </main>;
 }
