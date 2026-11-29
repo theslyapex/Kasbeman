@@ -23,6 +23,8 @@ export default async function BusinessSalesPage({ params }: { params: Promise<{ 
     ? await supabase.from("role_permissions").select("permission_key").eq("business_id", businessId).in("role_id", roleIds)
     : { data: [] as { permission_key: string }[] };
   const permissions = new Set((rolePermissions ?? []).map(x => x.permission_key));
+  const canReadPayments = permissions.has("finance.payments.read") || permissions.has("finance.payments.manage");
+  const canManagePayments = permissions.has("finance.payments.manage");
 
   const [branchesResult, warehousesResult, productsResult, customersResult, salesResult] = await Promise.all([
     supabase.from("branches").select("id,name").eq("business_id", businessId).eq("status", "active").order("name"),
@@ -32,8 +34,18 @@ export default async function BusinessSalesPage({ params }: { params: Promise<{ 
     supabase.from("sales").select("id,sale_number,customer_name,status,subtotal,discount_total,tax_total,grand_total,created_at").eq("business_id", businessId).order("created_at", {ascending:false}).limit(100),
   ]);
   const missingSchema = [warehousesResult, salesResult].some(x => x.error?.code === "42P01" || x.error?.code === "PGRST205");
-  const unexpected = [branchesResult, warehousesResult, productsResult, customersResult, salesResult].find(x => x.error && x.error.code !== "42P01" && x.error.code !== "PGRST205");
-  if (unexpected) throw new Error("دریافت اطلاعات فروش انجام نشد.");
+  const saleIds = (salesResult.data ?? []).map(s => s.id);
+  const [balancesResult, receiptsResult] = canReadPayments && saleIds.length ? await Promise.all([
+    supabase.from("customer_invoice_balance_summary").select("sale_id,grand_total,total_received,balance_due").eq("business_id", businessId).in("sale_id", saleIds),
+    supabase.from("customer_receipts").select("id,sale_id,amount,payment_method,reference,notes,received_at").eq("business_id", businessId).in("sale_id", saleIds).order("received_at", { ascending: false }),
+  ]) : [{ data: [] as { sale_id: string; grand_total: number; total_received: number; balance_due: number }[], error: null }, { data: [] as { id: string; sale_id: string; amount: number; payment_method: string; reference: string | null; notes: string | null; received_at: string }[], error: null }];
+  const receiptIds = (receiptsResult.data ?? []).map(r => r.id);
+  const reversalsResult = canReadPayments && receiptIds.length
+    ? await supabase.from("customer_receipt_reversals").select("receipt_id,reason,reversed_at").eq("business_id", businessId).in("receipt_id", receiptIds)
+    : { data: [] as { receipt_id: string; reason: string; reversed_at: string }[], error: null };
+  const unexpected = [branchesResult, warehousesResult, productsResult, customersResult, salesResult, balancesResult, receiptsResult, reversalsResult]
+    .find(x => x.error && x.error.code !== "42P01" && x.error.code !== "PGRST205");
+  if (unexpected) throw new Error("دریافت اطلاعات فروش یا دریافت‌های مالی انجام نشد.");
 
   return <main className="dashboard-shell">
     <header className="dashboard-topbar"><Link className="brand" href="/dashboard"><span className="brand-mark">ک</span><span>کسبمن</span></Link><form action={signOutAction}><button className="signout-button" type="submit">خروج از حساب</button></form></header>
@@ -44,6 +56,9 @@ export default async function BusinessSalesPage({ params }: { params: Promise<{ 
       products={productsResult.data ?? []} customers={customersResult.data ?? []} sales={salesResult.data ?? []}
       canRead={permissions.has("sales.invoices.read") && !missingSchema}
       canManage={permissions.has("sales.invoices.manage") && !missingSchema}
-      canStockManage={permissions.has("inventory.stock.manage") && !missingSchema} />
+      canStockManage={permissions.has("inventory.stock.manage") && !missingSchema}
+      canReadPayments={canReadPayments} canManagePayments={canManagePayments}
+      balances={balancesResult.data ?? []} receipts={receiptsResult.data ?? []}
+      reversals={reversalsResult.data ?? []} />
   </main>;
 }
