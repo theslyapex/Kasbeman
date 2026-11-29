@@ -851,3 +851,34 @@ h1 span {
 .tax-provision-results h3 { margin:0; color:var(--text); font-size:15px; }
 .tax-official-text { margin:0; color:var(--text); font-size:13px; line-height:2.1; white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:560px) { .tax-search-form { align-items:stretch; flex-direction:column; } .tax-search-form input[type="search"],.tax-search-button { width:100%; } .overview-count { align-self:flex-start; } }
+
+
+/* Central legal registry administration */
+.tax-admin-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:end; margin:16px 0 22px; }
+.tax-admin-form label { display:grid; gap:7px; color:var(--muted); font-size:11px; }
+.tax-admin-form input,.tax-admin-form select,.tax-admin-form textarea,.tax-admin-inline-form input { width:100%; min-width:0; min-height:43px; padding:9px 11px; border:1px solid rgba(220,229,240,.14); border-radius:10px; color:var(--text); background:#10233d; font:inherit; font-size:12px; }
+.tax-admin-form textarea { min-height:100px; resize:vertical; line-height:1.9; }
+.tax-admin-form input:focus,.tax-admin-form select:focus,.tax-admin-form textarea:focus,.tax-admin-inline-form input:focus { outline:2px solid rgba(0,216,232,.28); border-color:rgba(0,216,232,.55); }
+.tax-admin-wide { grid-column:1/-1; }
+.tax-admin-provision-form { padding-top:20px; border-top:1px solid rgba(220,229,240,.1); }
+.tax-admin-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.tax-admin-stats > div { display:grid; gap:6px; padding:16px; border:1px solid rgba(220,229,240,.09); border-radius:13px; background:rgba(3,14,27,.3); }
+.tax-admin-stats strong { color:var(--text); font-size:24px; }
+.tax-admin-stats span { color:var(--muted); font-size:11px; }
+.tax-admin-list { display:grid; gap:10px; margin-top:16px; }
+.tax-admin-row,.tax-admin-document,.tax-admin-version { display:grid; gap:12px; padding:15px; border:1px solid rgba(220,229,240,.09); border-radius:13px; background:rgba(3,14,27,.28); }
+.tax-admin-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.tax-admin-row > div,.tax-admin-version > div { display:grid; gap:6px; min-width:0; }
+.tax-admin-row small,.tax-admin-version small,.tax-admin-document small { color:var(--muted); font-size:10px; overflow-wrap:anywhere; }
+.tax-admin-row a,.tax-admin-version a { color:var(--cyan); font-size:11px; text-decoration:none; overflow-wrap:anywhere; }
+.tax-admin-row code,.tax-admin-document code,.tax-admin-version code { color:var(--muted); font-size:9px; overflow-wrap:anywhere; }
+.tax-admin-document-heading { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; }
+.tax-admin-document-heading h3 { margin:5px 0; font-size:15px; }
+.tax-admin-version { grid-template-columns:minmax(0,1fr) auto; align-items:center; margin-top:10px; }
+.tax-admin-inline-form { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.tax-admin-inline-form input { flex:1 1 180px; }
+.tax-admin-secondary,.tax-admin-danger { min-height:38px; padding:8px 12px; border:1px solid rgba(0,216,232,.25); border-radius:9px; color:var(--cyan); background:rgba(0,216,232,.08); font:inherit; font-size:10px; cursor:pointer; }
+.tax-admin-danger { border-color:rgba(255,130,130,.24); color:#ffb8b8; background:rgba(160,45,55,.12); }
+.tax-search-button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:760px) { .tax-admin-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .tax-admin-version { grid-template-columns:1fr; } }
+@media(max-width:560px) { .tax-admin-form { grid-template-columns:1fr; } .tax-admin-wide { grid-column:auto; } .tax-admin-stats { grid-template-columns:1fr 1fr; } .tax-admin-row { grid-template-columns:1fr; } }
