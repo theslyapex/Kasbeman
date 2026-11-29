@@ -42,6 +42,7 @@ export default async function BusinessInventoryPage({ params }: { params: Promis
     <InventoryPanel businessId={businessId} branches={branchesResult.data ?? []} warehouses={warehousesResult.data ?? []}
       products={productsResult.data ?? []} balances={balancesResult.data ?? []} movements={movementsResult.data ?? []}
       canRead={permissions.has("inventory.stock.read") && !missingSchema}
-      canManage={permissions.has("inventory.stock.manage") && !missingSchema}\n      canManageWarehouses={permissions.has("inventory.warehouses.manage") && !missingSchema} />
+      canManage={permissions.has("inventory.stock.manage") && !missingSchema}
+      canManageWarehouses={permissions.has("inventory.warehouses.manage") && !missingSchema} />
   </main>;
 }
