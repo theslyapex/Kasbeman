@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspaceNavigation } from "../workspace-navigation";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -58,6 +59,7 @@ export default async function BusinessTicketsPage({ params }: { params: Promise<
         <Link className="brand" href="/dashboard"><span className="brand-mark">ک</span><span>کسبمن</span></Link>
         <form action={signOutAction}><button className="signout-button" type="submit">خروج از حساب</button></form>
       </header>
+      <WorkspaceNavigation businessId={businessId} active="tickets" />
       <section className="dashboard-heading">
         <span className="section-kicker">CUSTOMER SUPPORT</span>
         <h1>مرکز تیکت {business.name}</h1>
