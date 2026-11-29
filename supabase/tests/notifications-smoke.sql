@@ -15,6 +15,24 @@ VALUES
   current_setting('kasbeman.test_primary_ticket_id')::uuid,auth.uid(),
   'متن محرمانه نباید اعلان شود','internal');
 
+-- Capture the exact event IDs so the recipient test cannot pass on an unrelated
+-- lifecycle notification and can verify internal-note suppression.
+SELECT id AS public_comment_event_id
+FROM public.ticket_events
+WHERE ticket_id=current_setting('kasbeman.test_primary_ticket_id')::uuid
+ AND actor_user_id=auth.uid() AND event_type='comment_added'
+ AND payload->>'visibility'='public'
+ORDER BY created_at DESC LIMIT 1 \gset
+SELECT set_config('kasbeman.test_public_comment_event_id', :'public_comment_event_id', false);
+
+SELECT id AS internal_comment_event_id
+FROM public.ticket_events
+WHERE ticket_id=current_setting('kasbeman.test_primary_ticket_id')::uuid
+ AND actor_user_id=auth.uid() AND event_type='comment_added'
+ AND payload->>'visibility'='internal'
+ORDER BY created_at DESC LIMIT 1 \gset
+SELECT set_config('kasbeman.test_internal_comment_event_id', :'internal_comment_event_id', false);
+
 DO $notification_owner_scope$
 DECLARE
  v_business uuid := current_setting('kasbeman.test_business_id')::uuid;
@@ -70,10 +88,19 @@ DECLARE
  v_business uuid := current_setting('kasbeman.test_business_id')::uuid;
  v_count integer;
 BEGIN
- SELECT count(*) INTO v_count FROM public.notifications
- WHERE business_id=v_business AND user_id=auth.uid();
- IF v_count < 1 THEN
+ IF NOT EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE business_id=v_business AND user_id=auth.uid()
+   AND source_event_id=current_setting('kasbeman.test_public_comment_event_id')::uuid
+ ) THEN
   RAISE EXCEPTION 'Public ticket comment did not notify the assigned member';
+ END IF;
+ IF EXISTS (
+  SELECT 1 FROM public.notifications
+  WHERE business_id=v_business AND user_id=auth.uid()
+   AND source_event_id=current_setting('kasbeman.test_internal_comment_event_id')::uuid
+ ) THEN
+  RAISE EXCEPTION 'Internal ticket note generated a notification for a member without internal-read permission';
  END IF;
  IF EXISTS (SELECT 1 FROM public.notifications
    WHERE business_id=v_business AND user_id=auth.uid()
