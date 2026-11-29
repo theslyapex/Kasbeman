@@ -543,3 +543,49 @@ h1 span {
  .overview-stat { padding:15px; }
  .overview-module { min-height:180px; }
 }
+
+
+.workspace-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin: 0 auto 2rem;
+  padding: 0.55rem;
+  max-width: 1180px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
+  background: rgba(10, 25, 45, 0.72);
+}
+.workspace-navigation-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 11px;
+  color: #aab8ca;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: background 160ms ease, color 160ms ease;
+}
+.workspace-navigation-link:hover {
+  color: #f3f7fc;
+  background: rgba(148, 163, 184, 0.1);
+}
+.workspace-navigation-link.is-active {
+  color: #f7fbff;
+  background: rgba(34, 211, 238, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.2);
+}
+@media (max-width: 640px) {
+  .workspace-navigation {
+    gap: 0.3rem;
+    padding: 0.4rem;
+    border-radius: 13px;
+  }
+  .workspace-navigation-link {
+    min-height: 36px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.82rem;
+  }
+}
