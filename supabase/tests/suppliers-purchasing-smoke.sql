@@ -66,6 +66,13 @@ VALUES
    'کالای خرید آزمایشی', 5, 12, 60)
 RETURNING id AS purchase_order_item_id \\gset
 
+SELECT set_config('kasbeman.purchasing_business_id', :'business_id', false);
+SELECT set_config('kasbeman.purchasing_branch_id', :'branch_id', false);
+SELECT set_config('kasbeman.purchasing_warehouse_id', :'warehouse_id', false);
+SELECT set_config('kasbeman.purchasing_product_id', :'product_id', false);
+SELECT set_config('kasbeman.purchasing_order_id', :'purchase_order_id', false);
+SELECT set_config('kasbeman.purchasing_order_item_id', :'purchase_order_item_id', false);
+
 SELECT public.submit_purchase_order(:'purchase_order_id'::uuid);
 SELECT public.receive_purchase_order(
   :'purchase_order_id'::uuid,
@@ -85,8 +92,10 @@ SELECT public.receive_purchase_order(
   )),
   'دریافت مرحله اول'
 ) AS retry_receipt_id \\gset
+SELECT set_config('kasbeman.purchasing_receipt_id', :'receipt_id', false);
+SELECT set_config('kasbeman.purchasing_retry_receipt_id', :'retry_receipt_id', false);
 
-DO $$
+DO $
 BEGIN
   IF :'receipt_id' <> :'retry_receipt_id' THEN
     RAISE EXCEPTION 'Idempotent receipt retry returned a different receipt';
@@ -124,21 +133,21 @@ SELECT public.receive_purchase_order(
 DO $$
 BEGIN
   IF (SELECT quantity_on_hand FROM public.stock_balances
-      WHERE business_id = :'business_id'::uuid
-        AND warehouse_id = :'warehouse_id'::uuid
-        AND product_id = :'product_id'::uuid) <> 5 THEN
+      WHERE business_id = current_setting('kasbeman.purchasing_business_id')::uuid
+        AND warehouse_id = current_setting('kasbeman.purchasing_warehouse_id')::uuid
+        AND product_id = current_setting('kasbeman.purchasing_product_id')::uuid) <> 5 THEN
     RAISE EXCEPTION 'Second partial receipt did not complete stock quantity';
   END IF;
   IF (SELECT received_quantity FROM public.purchase_order_items
-      WHERE id = :'purchase_order_item_id'::uuid) <> 5 THEN
+      WHERE id = current_setting('kasbeman.purchasing_order_item_id')::uuid) <> 5 THEN
     RAISE EXCEPTION 'Received quantity did not reach ordered quantity';
   END IF;
   IF (SELECT status FROM public.purchase_orders
-      WHERE id = :'purchase_order_id'::uuid) <> 'received' THEN
+      WHERE id = current_setting('kasbeman.purchasing_order_id')::uuid) <> 'received' THEN
     RAISE EXCEPTION 'Fully received order did not enter received state';
   END IF;
   IF (SELECT count(*) FROM public.stock_movements
-      WHERE business_id = :'business_id'::uuid
+      WHERE business_id = current_setting('kasbeman.purchasing_business_id')::uuid
         AND reference_type = 'purchase_receipt') <> 2 THEN
     RAISE EXCEPTION 'Each receipt should create one stock-ledger movement';
   END IF;
@@ -149,10 +158,10 @@ DO $$
 BEGIN
   BEGIN
     PERFORM public.receive_purchase_order(
-      :'purchase_order_id'::uuid,
+      current_setting('kasbeman.purchasing_order_id')::uuid,
       '20000000-0000-4000-8000-000000000073',
       jsonb_build_array(jsonb_build_object(
-        'purchase_order_item_id', :'purchase_order_item_id'::uuid, 'quantity', 1
+        'purchase_order_item_id', current_setting('kasbeman.purchasing_order_item_id')::uuid, 'quantity', 1
       )),
       'دریافت بیش از سفارش'
     );
@@ -160,9 +169,9 @@ BEGIN
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;
   IF (SELECT quantity_on_hand FROM public.stock_balances
-      WHERE business_id = :'business_id'::uuid
-        AND warehouse_id = :'warehouse_id'::uuid
-        AND product_id = :'product_id'::uuid) <> 5 THEN
+      WHERE business_id = current_setting('kasbeman.purchasing_business_id')::uuid
+        AND warehouse_id = current_setting('kasbeman.purchasing_warehouse_id')::uuid
+        AND product_id = current_setting('kasbeman.purchasing_product_id')::uuid) <> 5 THEN
     RAISE EXCEPTION 'Rejected over-receipt changed stock';
   END IF;
 END
