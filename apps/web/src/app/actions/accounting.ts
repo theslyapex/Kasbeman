@@ -4,12 +4,28 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+const decimalAmountSchema = z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/);
+
+function decimalToMinorUnits(value: string): bigint {
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
+}
+
 const lineSchema = z.object({
   accountId: z.string().uuid(),
   description: z.string().trim().max(500).optional(),
-  debit: z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/),
-  credit: z.string().regex(/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/),
-}).refine((line) => (line.debit > 0 && line.credit === 0) || (line.credit > 0 && line.debit === 0));
+  debit: decimalAmountSchema,
+  credit: decimalAmountSchema,
+}).superRefine((line, context) => {
+  const debit = decimalToMinorUnits(line.debit);
+  const credit = decimalToMinorUnits(line.credit);
+  if ((debit > 0n && credit > 0n) || (debit === 0n && credit === 0n)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "هر ردیف باید دقیقاً یک مبلغ بدهکار یا بستانکار داشته باشد.",
+    });
+  }
+});
 
 const draftSchema = z.object({
   businessId: z.string().uuid(),
