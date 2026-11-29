@@ -18,6 +18,8 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   const ticketComment = "پیام آزمایشی از رابط وب";
   const productName = "کالای آزمایشی وب";
   const invoiceNumber = `INV-${runId}`;
+  const taskTitle = "وظیفه آزمایش تقویم";
+
 
   await page.goto("/signup");
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
@@ -112,6 +114,37 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("button", { name: "ثبت برگشت" }).click();
   await expect(page.getByText("برگشت دریافت ثبت شد؛ سوابق قبلی حذف نشده‌اند.")).toBeVisible();
   await expect(page.getByText(/برگشت‌شده: آزمون برگشت وجه/)).toBeVisible();
+  await page.getByRole("link", { name: "وظایف و یادآورها" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`وظایف و یادآورهای ${businessName}`) })).toBeVisible();
+  await page.getByRole("button", { name: "+ وظیفه جدید" }).click();
+  await page.getByLabel("عنوان وظیفه").fill(taskTitle);
+  await page.getByLabel("توضیحات").fill("بررسی فیلتر وظایف شخصی و تقویم هفتگی");
+  await page.getByLabel("مسئول").selectOption({ index: 1 });
+  const taskDue = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  const localDateTime = (date) => {
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  };
+  const taskReminder = new Date(taskDue.getTime() - 60 * 60 * 1000);
+  await page.getByLabel("موعد انجام").fill(localDateTime(taskDue));
+  await page.getByLabel("زمان یادآوری").fill(localDateTime(taskReminder));
+  await page.getByRole("button", { name: "ثبت وظیفه" }).click();
+  await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "مسئولیت من" }).click();
+  await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "تقویم هفتگی" }).click();
+  const mondayOf = (date) => {
+    const day = new Date(date);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+    return day;
+  };
+  if (mondayOf(taskDue) > mondayOf(new Date())) {
+    await page.getByRole("button", { name: "هفته بعد" }).click();
+  }
+  await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "فهرست" }).click();
+
   await page.getByRole("link", { name: "گزارش‌ها" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`گزارش‌های مدیریتی ${businessName}`) })).toBeVisible();
   const xlsxDownloadPromise = page.waitForEvent("download");
