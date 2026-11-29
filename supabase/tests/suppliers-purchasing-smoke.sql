@@ -20,7 +20,9 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.purchase_receipt_items', 'INSERT') THEN
     RAISE EXCEPTION 'Receipt records must only be written by the secured RPC';
   END IF;
-  IF has_function_privilege('anon', 'public.submit_purchase_order(uuid)', 'EXECUTE')
+  IF has_function_privilege('anon', 'public.create_purchase_order_draft(uuid,uuid,uuid,uuid,text,jsonb,date,date,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_purchase_order_draft(uuid,uuid,uuid,uuid,text,jsonb,date,date,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.submit_purchase_order(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.receive_purchase_order(uuid,uuid,jsonb,text)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.submit_purchase_order(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.receive_purchase_order(uuid,uuid,jsonb,text)', 'EXECUTE') THEN
@@ -51,19 +53,22 @@ VALUES
   (:'business_id'::uuid, 'کالای خرید آزمایشی', 'goods', 'عدد', 12, 20, auth.uid())
 RETURNING id AS product_id \gset
 
-INSERT INTO public.purchase_orders
-  (business_id, branch_id, warehouse_id, supplier_id, order_number, expected_at, created_by)
-VALUES
-  (:'business_id'::uuid, :'branch_id'::uuid, :'warehouse_id'::uuid,
-   :'supplier_id'::uuid, 'PO-CI-001', current_date, auth.uid())
-RETURNING id AS purchase_order_id \gset
-
-INSERT INTO public.purchase_order_items
-  (business_id, purchase_order_id, product_id, product_name_snapshot, quantity, unit_cost, line_total)
-VALUES
-  (:'business_id'::uuid, :'purchase_order_id'::uuid, :'product_id'::uuid,
-   'کالای خرید آزمایشی', 5, 12, 60)
-RETURNING id AS purchase_order_item_id \gset
+SELECT public.create_purchase_order_draft(
+  :'business_id'::uuid,
+  :'branch_id'::uuid,
+  :'warehouse_id'::uuid,
+  :'supplier_id'::uuid,
+  'PO-CI-001',
+  jsonb_build_array(jsonb_build_object(
+    'product_id', :'product_id'::uuid, 'quantity', 5, 'unit_cost', 12
+  )),
+  current_date,
+  current_date,
+  'سفارش آزمایشی CI'
+) AS purchase_order_id \gset
+SELECT id AS purchase_order_item_id FROM public.purchase_order_items
+WHERE business_id = :'business_id'::uuid
+  AND purchase_order_id = :'purchase_order_id'::uuid \gset
 
 SELECT set_config('kasbeman.purchasing_business_id', :'business_id', false);
 SELECT set_config('kasbeman.purchasing_branch_id', :'branch_id', false);
