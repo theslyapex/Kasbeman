@@ -13,7 +13,7 @@ INSERT INTO public.tasks
  (business_id,branch_id,title,description,priority,assignee_user_id,customer_id,ticket_id,due_at,reminder_at,created_by)
 VALUES
  (:'business_id'::uuid, :'branch_id'::uuid,'پیگیری مشتری آزمایشی','وظیفه برای بررسی امنیت و اعلان','normal',
-  '10000000-0000-4000-8000-000000000002',:'customer_id'::uuid,:'primary_ticket_id'::uuid,
+  '10000000-0000-4000-8000-000000000005',:'customer_id'::uuid,:'primary_ticket_id'::uuid,
   now()-interval '1 minute',now()-interval '2 minutes',auth.uid())
 RETURNING id AS primary_task_id \gset
 SELECT set_config('kasbeman.test_primary_task_id', :'primary_task_id', false);
@@ -34,7 +34,7 @@ RESET ROLE;
 SELECT private.process_task_reminders() AS reminders_processed;
 
 SET ROLE authenticated;
-SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000005';
 
 DO $task_branch_scope$
 BEGIN
