@@ -53,6 +53,7 @@ export default async function BusinessOverviewPage({
     { href: `/dashboard/${businessId}/sales`, number: "۰۶", title: "فروش و فاکتورها", description: "صدور فاکتور، ثبت اقلام و تأیید فروش", value: sales.toLocaleString("fa-IR"), unit: "فاکتور" },
     { href: `/dashboard/${businessId}/reports`, number: "۰۷", title: "گزارش‌های مدیریتی", description: "تحلیل فروش، دریافت‌ها و گردش انبار", value: "گزارش", unit: "عملکرد کسب‌وکار" },
     { href: `/dashboard/${businessId}/accounting`, number: "۰۸", title: "حسابداری و دفتر اسناد", description: "کدینگ حساب‌ها، اسناد دوطرفه و گردش حساب", value: "دفتر کل", unit: "حسابداری" },
+    { href: `/dashboard/${businessId}/tax-center`, number: "۰۹", title: "مرکز قوانین مالیاتی", description: "قوانین مالیات‌های مستقیم، ارزش افزوده و سامانه مؤدیان", value: "مرجع قوانین", unit: "مالیات و انطباق" },
   ];
 
   return (
