@@ -5,6 +5,16 @@ RESET ROLE;
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 
+-- Add comments after assignment so the branch operator is an eligible recipient.
+INSERT INTO public.ticket_comments (business_id,ticket_id,author_user_id,body,visibility)
+VALUES
+ (current_setting('kasbeman.test_business_id')::uuid,
+  current_setting('kasbeman.test_primary_ticket_id')::uuid,auth.uid(),
+  'پیام عمومی پس از تخصیص','public'),
+ (current_setting('kasbeman.test_business_id')::uuid,
+  current_setting('kasbeman.test_primary_ticket_id')::uuid,auth.uid(),
+  'متن محرمانه نباید اعلان شود','internal');
+
 DO $notification_owner_scope$
 DECLARE
  v_business uuid := current_setting('kasbeman.test_business_id')::uuid;
