@@ -61,5 +61,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: "3a9ee3d0d16bc9bf514caf3ccdd9958b"
           NEXT_PUBLIC_SUPABASE_URL: "https://xitrazjbemmkarawejfe.supabase.co"
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          NEXT_PUBLIC_SITE_URL: "https://kasbeman.ashamsodini7979.workers.dev"
+          NEXT_PUBLIC_SITE_URL: "https://kasbeman-preview.ashamsodini7979.workers.dev"
         run: pnpm dlx @vinext/cloudflare deploy
