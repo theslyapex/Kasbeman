@@ -12,9 +12,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
  final _db=Supabase.instance.client;
  bool _loading=true;
  String? _error;
+ RealtimeChannel? _notificationChannel;
  List<Map<String,dynamic>> _items=[];
  @override
- void initState(){super.initState();_load();}
+ void initState(){
+  super.initState();
+  _load();
+  _subscribeToChanges();
+ }
+ void _subscribeToChanges() {
+  final userId=_db.auth.currentUser?.id;
+  if(userId==null)return;
+  _notificationChannel=_db.channel('notifications:${widget.membership.businessId}:$userId')
+   .onPostgresChanges(
+    event:PostgresChangeEvent.all,
+    schema:'public',
+    table:'notifications',
+    filter:PostgresChangeFilter(
+     type:PostgresChangeFilterType.eq,
+     column:'business_id',
+     value:widget.membership.businessId,
+    ),
+    callback:(_)=>_load(),
+   ).subscribe();
+ }
+ @override
+ void dispose(){
+  final channel=_notificationChannel;
+  if(channel!=null){_db.removeChannel(channel);}
+  super.dispose();
+ }
  Future<void> _load() async {
   final userId=_db.auth.currentUser?.id;
   if(userId==null){setState((){_loading=false;_error='برای مشاهده اعلان‌ها ابتدا وارد حساب شوید.';});return;}
