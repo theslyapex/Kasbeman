@@ -241,31 +241,82 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $accounting$
+declare
+  v_parent_type text;
+  v_parent_active boolean;
 begin
   if tg_op = 'INSERT' then
     if new.created_by is distinct from (select auth.uid()) then
       raise exception 'Accounting account creator must match the authenticated user'
         using errcode = '42501';
     end if;
-    return new;
+  else
+    if new.business_id is distinct from old.business_id
+       or new.created_by is distinct from old.created_by
+       or new.is_system is distinct from old.is_system then
+      raise exception 'Accounting account ownership and system identity are immutable'
+        using errcode = '55000';
+    end if;
+
+    if old.is_system and (
+      new.account_code is distinct from old.account_code
+      or new.name is distinct from old.name
+      or new.account_type is distinct from old.account_type
+      or new.normal_balance is distinct from old.normal_balance
+      or new.is_active is distinct from old.is_active
+    ) then
+      raise exception 'System accounting accounts cannot be changed'
+        using errcode = '55000';
+    end if;
+
+    if new.account_type is distinct from old.account_type and exists (
+      select 1
+      from public.accounting_journal_lines l
+      join public.accounting_journal_entries e
+        on e.business_id = l.business_id and e.id = l.journal_entry_id
+      where l.business_id = old.business_id
+        and l.account_id = old.id
+        and e.status = 'posted'
+    ) then
+      raise exception 'An account used by posted journals cannot change its account type'
+        using errcode = '55000';
+    end if;
   end if;
 
-  if new.business_id is distinct from old.business_id
-     or new.created_by is distinct from old.created_by
-     or new.is_system is distinct from old.is_system then
-    raise exception 'Accounting account ownership and system identity are immutable'
-      using errcode = '55000';
-  end if;
+  if new.parent_id is not null then
+    select a.account_type, a.is_active
+      into v_parent_type, v_parent_active
+    from public.accounting_accounts a
+    where a.business_id = new.business_id
+      and a.id = new.parent_id
+    for key share;
 
-  if old.is_system and (
-    new.account_code is distinct from old.account_code
-    or new.name is distinct from old.name
-    or new.account_type is distinct from old.account_type
-    or new.normal_balance is distinct from old.normal_balance
-    or new.is_active is distinct from old.is_active
-  ) then
-    raise exception 'System accounting accounts cannot be changed'
-      using errcode = '55000';
+    if not found or v_parent_active is distinct from true then
+      raise exception 'Parent account must exist and be active in the same business'
+        using errcode = '23503';
+    end if;
+
+    if v_parent_type is distinct from new.account_type then
+      raise exception 'Parent and child accounts must have the same account type'
+        using errcode = '23514';
+    end if;
+
+    if exists (
+      with recursive ancestors(id, parent_id) as (
+        select a.id, a.parent_id
+        from public.accounting_accounts a
+        where a.business_id = new.business_id and a.id = new.parent_id
+        union all
+        select parent.id, parent.parent_id
+        from public.accounting_accounts parent
+        join ancestors child on parent.id = child.parent_id
+        where parent.business_id = new.business_id
+      )
+      select 1 from ancestors where id = new.id
+    ) then
+      raise exception 'Accounting account hierarchy cannot contain a cycle'
+        using errcode = '23514';
+    end if;
   end if;
 
   new.updated_at := now();
@@ -344,7 +395,8 @@ begin
   if tg_op = 'DELETE' then
     select e.status into v_status
     from public.accounting_journal_entries e
-    where e.business_id = old.business_id and e.id = old.journal_entry_id;
+    where e.business_id = old.business_id and e.id = old.journal_entry_id
+    for update;
     if v_status is distinct from 'draft' then
       raise exception 'Lines of posted journal entries are immutable'
         using errcode = '55000';
@@ -361,9 +413,12 @@ begin
       using errcode = '55000';
   end if;
 
+  -- Serialize line mutations with journal posting. This prevents a concurrent
+  -- insert/update from slipping in after the posting function checks the totals.
   select e.status into v_status
   from public.accounting_journal_entries e
-  where e.business_id = new.business_id and e.id = new.journal_entry_id;
+  where e.business_id = new.business_id and e.id = new.journal_entry_id
+  for update;
   if v_status is distinct from 'draft' then
     raise exception 'Only draft journal entries can receive line changes'
       using errcode = '55000';
@@ -431,6 +486,10 @@ begin
 end;
 $accounting$;
 revoke all on function private.audit_accounting_change() from public, anon, authenticated;
+
+create trigger accounting_accounts_audit
+  after insert or update or delete on public.accounting_accounts
+  for each row execute function private.audit_accounting_change();
 
 create trigger accounting_journal_entries_audit
   after insert or update or delete on public.accounting_journal_entries
