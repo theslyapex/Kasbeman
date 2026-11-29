@@ -50,6 +50,10 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByLabel("ایمیل").fill(`customer-${runId}@example.com`);
   await page.getByRole("button", { name: "ثبت مشتری" }).click();
   await expect(page.getByRole("heading", { name: customerName })).toBeVisible();
+  await page.getByRole("link", { name: "جست‌وجوی سراسری" }).click();
+  await page.getByPlaceholder("مثلاً نام مشتری یا شماره فاکتور").fill(customerName);
+  await page.getByRole("button", { name: "جست‌وجو" }).click();
+  await expect(page.getByRole("link", { name: new RegExp(customerName) })).toBeVisible();
 
   await page.getByRole("link", { name: "مرکز تیکت" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`مرکز تیکت ${businessName}`) })).toBeVisible();
