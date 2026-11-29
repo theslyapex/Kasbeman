@@ -148,7 +148,7 @@ export default async function PlatformTaxLegalAdminPage({
               <label className="tax-admin-wide">نشانی canonical منبع<input name="canonicalUrl" type="url" required placeholder="https://..." /></label>
               <button className="tax-search-button" type="submit">ثبت منبع رسمی</button>
             </form>
-            {sources.length ? <div className="tax-admin-list">{sources.map((source) => <div className="tax-admin-row" key={source.id}><div><strong>{source.title}</strong><small>{source.authority} · {source.trust_level} · {source.is_active ? "فعال" : "غیرفعال"}</small><a href={source.canonical_url} target="_blank" rel="noopener noreferrer">مشاهده منبع ↗</a></div><code>{source.id}</code></div>)}</div> : <p className="overview-footnote">هنوز منبعی ثبت نشده است.</p>}
+            {sources.length ? <div className="tax-admin-list">{sources.map((source) => <div className="tax-admin-row" key={source.id}><div><strong>{source.title}</strong><small>{source.authority} · {source.is_primary_source ? "منبع اولیه" : "درگاه پشتیبان"} · {source.trust_level} · {source.is_active ? "فعال" : "غیرفعال"}</small><p>{source.source_scope}</p><a href={source.canonical_url} target="_blank" rel="noopener noreferrer">مشاهده منبع ↗</a></div><code>{source.id}</code></div>)}</div> : <p className="overview-footnote">هنوز منبعی ثبت نشده است.</p>}
           </section>
 
           <section className="business-section">
