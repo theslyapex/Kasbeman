@@ -5,7 +5,20 @@ RESET ROLE;
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 
+-- Membership lifecycle tests suspend user 2; use the reactivated test member (user 5).
+INSERT INTO public.member_role_assignments
+ (business_id,user_id,role_id,branch_id,status,assigned_by)
+VALUES
+ (current_setting('kasbeman.test_business_id')::uuid,
+  '10000000-0000-4000-8000-000000000005',
+  :'ticket_operator_role_id'::uuid,
+  current_setting('kasbeman.test_branch_id')::uuid,'active',auth.uid())
+ON CONFLICT DO NOTHING;
+
 -- Add comments after assignment so the branch operator is an eligible recipient.
+UPDATE public.tickets
+SET assignee_user_id='10000000-0000-4000-8000-000000000005'
+WHERE id=current_setting('kasbeman.test_primary_ticket_id')::uuid;
 INSERT INTO public.ticket_comments (business_id,ticket_id,author_user_id,body,visibility)
 VALUES
  (current_setting('kasbeman.test_business_id')::uuid,
@@ -81,7 +94,7 @@ $notification_read_state$;
 
 RESET ROLE;
 SET ROLE authenticated;
-SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000005';
 
 DO $notification_member_scope$
 DECLARE
