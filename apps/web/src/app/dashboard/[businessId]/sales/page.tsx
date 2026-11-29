@@ -31,7 +31,7 @@ export default async function BusinessSalesPage({ params }: { params: Promise<{ 
     supabase.from("warehouses").select("id,branch_id,name,status").eq("business_id", businessId).eq("status", "active").order("name"),
     supabase.from("products").select("id,name,sku,product_type,sale_price").eq("business_id", businessId).eq("status", "active").order("name").limit(500),
     supabase.from("customers").select("id,name").eq("business_id", businessId).eq("status", "active").order("name").limit(500),
-    supabase.from("sales").select("id,sale_number,customer_name,status,subtotal,discount_total,tax_total,grand_total,created_at").eq("business_id", businessId).order("created_at", {ascending:false}).limit(100),
+    supabase.from("sales").select("id,sale_number,customer_id,customer_name,status,subtotal,discount_total,tax_total,grand_total,created_at").eq("business_id", businessId).order("created_at", {ascending:false}).limit(100),
   ]);
   const missingSchema = [warehousesResult, salesResult].some(x => x.error?.code === "42P01" || x.error?.code === "PGRST205");
   const saleIds = (salesResult.data ?? []).map(s => s.id);
