@@ -412,7 +412,7 @@ BEGIN
     SET unit_cost = 0
     WHERE sale_item_id = v_item_id;
     RAISE EXCEPTION 'Confirmed sale cost snapshot was mutable';
-  EXCEPTION WHEN check_violation THEN
+  EXCEPTION WHEN insufficient_privilege OR check_violation THEN
     NULL;
   END;
 
