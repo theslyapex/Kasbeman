@@ -84,6 +84,7 @@ begin
         and v.published_at is not null
         and v.valid_until is null
         and new.valid_from > v.valid_from
+        and new.supersedes_version_id = v.id
       )
   ) then
     raise exception 'Legal version validity periods must not overlap' using errcode='23P01';
