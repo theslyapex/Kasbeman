@@ -381,57 +381,86 @@ alter table public.tax_legal_provisions enable row level security;
 alter table public.tax_legal_amendments enable row level security;
 alter table public.tax_rule_sets enable row level security;
 
+-- SECURITY DEFINER predicates avoid recursive RLS evaluation when policies
+-- need to validate publication state across the document/version relationship.
+create or replace function private.tax_document_is_public(p_document_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $tax_doc_public$
+  select exists (
+    select 1
+    from public.tax_legal_documents d
+    join public.tax_legal_versions v on v.document_id=d.id
+    where d.id=p_document_id
+      and d.lifecycle_status in ('published','repealed','archived')
+      and v.review_status='verified' and v.published_at is not null
+  );
+$tax_doc_public$;
+
+create or replace function private.tax_version_is_public(p_version_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $tax_version_public$
+  select exists (
+    select 1
+    from public.tax_legal_versions v
+    join public.tax_legal_documents d on d.id=v.document_id
+    where v.id=p_version_id
+      and v.review_status='verified' and v.published_at is not null
+      and d.lifecycle_status in ('published','repealed','archived')
+  );
+$tax_version_public$;
+
+create or replace function private.tax_source_is_public(p_source_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $tax_source_public$
+  select exists (
+    select 1
+    from public.tax_legal_documents d
+    join public.tax_legal_versions v on v.document_id=d.id
+    where d.source_id=p_source_id
+      and d.lifecycle_status in ('published','repealed','archived')
+      and v.review_status='verified' and v.published_at is not null
+  ) or exists (
+    select 1
+    from public.tax_legal_versions v
+    join public.tax_legal_documents d on d.id=v.document_id
+    where v.source_id=p_source_id
+      and d.lifecycle_status in ('published','repealed','archived')
+      and v.review_status='verified' and v.published_at is not null
+  );
+$tax_source_public$;
+
+revoke all on function private.tax_document_is_public(uuid) from public,anon,authenticated;
+revoke all on function private.tax_version_is_public(uuid) from public,anon,authenticated;
+revoke all on function private.tax_source_is_public(uuid) from public,anon,authenticated;
+grant execute on function private.tax_document_is_public(uuid) to authenticated;
+grant execute on function private.tax_version_is_public(uuid) to authenticated;
+grant execute on function private.tax_source_is_public(uuid) to authenticated;
+
 create policy tax_legal_sources_read_published on public.tax_legal_sources
-  for select to authenticated using (
-    exists (
-      select 1 from public.tax_legal_documents d
-      join public.tax_legal_versions v on v.document_id=d.id
-      where d.source_id=tax_legal_sources.id
-        and d.lifecycle_status in ('published','repealed','archived')
-        and v.review_status='verified' and v.published_at is not null
-    )
-  );
+  for select to authenticated using (private.tax_source_is_public(id));
 create policy tax_legal_documents_read_published on public.tax_legal_documents
-  for select to authenticated using (
-    lifecycle_status in ('published','repealed','archived')
-    and exists (
-      select 1 from public.tax_legal_versions v
-      where v.document_id=tax_legal_documents.id
-        and v.review_status='verified' and v.published_at is not null
-    )
-  );
+  for select to authenticated using (private.tax_document_is_public(id));
 create policy tax_legal_versions_read_published on public.tax_legal_versions
-  for select to authenticated using (
-    review_status='verified' and published_at is not null
-    and exists (
-      select 1 from public.tax_legal_documents d
-      where d.id=tax_legal_versions.document_id
-        and d.lifecycle_status in ('published','repealed','archived')
-    )
-  );
+  for select to authenticated using (private.tax_version_is_public(id));
 create policy tax_legal_provisions_read_published on public.tax_legal_provisions
-  for select to authenticated using (
-    exists (
-      select 1 from public.tax_legal_versions v
-      join public.tax_legal_documents d on d.id=v.document_id
-      where v.id=tax_legal_provisions.version_id
-        and v.review_status='verified' and v.published_at is not null
-        and d.lifecycle_status in ('published','repealed','archived')
-    )
-  );
+  for select to authenticated using (private.tax_version_is_public(version_id));
 create policy tax_legal_amendments_read_verified on public.tax_legal_amendments
   for select to authenticated using (
     review_status='verified'
-    and exists (
-      select 1 from public.tax_legal_documents d
-      where d.id=tax_legal_amendments.source_document_id
-        and d.lifecycle_status in ('published','repealed','archived')
-    )
-    and exists (
-      select 1 from public.tax_legal_documents d
-      where d.id=tax_legal_amendments.target_document_id
-        and d.lifecycle_status in ('published','repealed','archived')
-    )
+    and private.tax_document_is_public(source_document_id)
+    and private.tax_document_is_public(target_document_id)
   );
 create policy tax_rule_sets_read_published on public.tax_rule_sets
   for select to authenticated using (
