@@ -240,8 +240,15 @@ declare
   v_document_id uuid;
 begin
   if tg_op='UPDATE' then
-    if old.review_status='verified' or old.published_at is not null then
-      raise exception 'Verified or published legal versions are immutable' using errcode='55000';
+    if old.published_at is not null then
+      raise exception 'Published legal versions are immutable' using errcode='55000';
+    end if;
+    if old.review_status='verified' then
+      if old.published_at is null and new.published_at is not null
+         and (to_jsonb(new) - 'published_at') = (to_jsonb(old) - 'published_at') then
+        return new;
+      end if;
+      raise exception 'Verified legal versions may only transition to published' using errcode='55000';
     end if;
     if new.document_id is distinct from old.document_id
        or new.version_number is distinct from old.version_number then
@@ -324,8 +331,14 @@ security definer
 set search_path = ''
 as $tax_rule_guard$
 begin
-  if tg_op='UPDATE' and (old.review_status='verified' or old.published_at is not null) then
-    raise exception 'Verified or published tax rules are immutable; create a new rule version' using errcode='55000';
+  if tg_op='UPDATE' and old.published_at is not null then
+    raise exception 'Published tax rules are immutable; create a new rule version' using errcode='55000';
+  elsif tg_op='UPDATE' and old.review_status='verified' then
+    if old.published_at is null and new.published_at is not null
+       and (to_jsonb(new) - 'published_at') = (to_jsonb(old) - 'published_at') then
+      return new;
+    end if;
+    raise exception 'Verified tax rules may only transition to published' using errcode='55000';
   elsif tg_op='DELETE' and (old.review_status='verified' or old.published_at is not null) then
     raise exception 'Verified or published tax rules cannot be deleted' using errcode='55000';
   end if;
@@ -374,7 +387,7 @@ create policy tax_legal_sources_read_published on public.tax_legal_sources
       select 1 from public.tax_legal_documents d
       join public.tax_legal_versions v on v.document_id=d.id
       where d.source_id=tax_legal_sources.id
-        and d.lifecycle_status='published'
+        and d.lifecycle_status in ('published','repealed','archived')
         and v.review_status='verified' and v.published_at is not null
     )
   );
