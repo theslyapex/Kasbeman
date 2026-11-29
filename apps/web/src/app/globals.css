@@ -664,3 +664,28 @@ h1 span {
 .reports-table th { color:var(--cyan); font-weight:700; }
 .reports-table td { color:var(--text); }
 @media(max-width:760px) { .reports-grid { grid-template-columns:1fr; } .reports-filter .field { flex:1 1 140px; min-width:0; } }
+
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  :root { color-scheme: light; --background:#fff; --text:#111827; --muted:#4b5563; }
+  html, body { background:#fff !important; color:#111827 !important; min-height:0; }
+  .dashboard-topbar, .workspace-navigation, .dashboard-heading, .reports-filter,
+  .dashboard-shortcuts, .signout-button, .form-submit { display:none !important; }
+  .dashboard-shell { width:100% !important; margin:0 !important; padding:0 !important; }
+  .reports-workspace { display:block !important; color:#111827 !important; }
+  .reports-workspace .team-card, .reports-workspace .overview-stat {
+    break-inside:avoid; color:#111827 !important; background:#fff !important;
+    border:1px solid #d1d5db !important; box-shadow:none !important;
+  }
+  .reports-workspace h2, .reports-workspace h3, .reports-workspace strong,
+  .reports-workspace td, .reports-workspace th, .reports-period, .reports-note {
+    color:#111827 !important;
+  }
+  .reports-workspace p, .reports-workspace small, .reports-workspace span { color:#374151 !important; }
+  .reports-table-wrap { overflow:visible !important; }
+  .reports-table { width:100% !important; border-collapse:collapse !important; }
+  .reports-table th, .reports-table td { border:1px solid #d1d5db !important; padding:6px !important; }
+  .reports-grid { break-inside:avoid; }
+  a { text-decoration:none !important; }
+}
