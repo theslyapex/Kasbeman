@@ -93,6 +93,9 @@ SELECT public.tax_admin_publish_version(
   current_setting('kasbeman.tax_admin_version_id')::uuid
 );
 
+-- Inspect private review history with the privileged test connection; it is not exposed to authenticated clients.
+RESET ROLE;
+
 DO $tax_admin_publish_test$
 BEGIN
   IF NOT EXISTS (
