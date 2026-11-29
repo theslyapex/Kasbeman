@@ -41,11 +41,10 @@ jobs:
       - name: Check required deployment settings
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: "https://xitrazjbemmkarawejfe.supabase.co"
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || (echo "::error::Add CLOUDFLARE_API_TOKEN to the cloudflare-preview environment secrets." && exit 1)
-          test -n "$NEXT_PUBLIC_SUPABASE_URL" || (echo "::error::Add NEXT_PUBLIC_SUPABASE_URL to the cloudflare-preview environment variables." && exit 1)
           test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || (echo "::error::Add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to the cloudflare-preview environment variables." && exit 1)
 
       - name: Initialize vinext for Cloudflare
@@ -60,7 +59,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "3a9ee3d0d16bc9bf514caf3ccdd9958b"
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: "https://xitrazjbemmkarawejfe.supabase.co"
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_SITE_URL: "https://kasbeman.ashamsodini7979.workers.dev"
         run: pnpm dlx @vinext/cloudflare deploy
