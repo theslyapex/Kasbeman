@@ -173,6 +173,7 @@ export default async function PlatformTaxLegalAdminPage({
               <label>شروع اعتبار<input name="validFrom" type="date" required /></label>
               <label>پایان اعتبار (اختیاری)<input name="validUntil" type="date" /></label>
               <label>منبع رسمی نسخه<select name="sourceId" required defaultValue=""><option value="" disabled>انتخاب منبع</option>{sources.filter((s) => s.is_active && s.is_primary_source && s.trust_level === "official").map((source) => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label>
+              <label>نسخه قبلی برای جایگزینی (اختیاری)<select name="supersedesVersionId" defaultValue=""><option value="">بدون نسخه قبلی</option>{versions.filter((v) => v.published_at).map((version) => <option key={version.id} value={version.id}>{documentById.get(version.document_id)?.title ?? version.document_id} · نسخه {version.version_number}</option>)}</select></label>
               <label className="tax-admin-wide">نشانی دقیق فایل یا متن رسمی<input name="sourceUrl" type="url" required placeholder="https://..." /></label>
               <label className="tax-admin-wide">SHA-256 فایل منبع<input name="sourceChecksum" required minLength={64} maxLength={64} pattern="[a-fA-F0-9]{64}" placeholder="۶۴ رقم هگزادسیمال" /></label>
               <button className="tax-search-button" type="submit">ایجاد نسخه پیش‌نویس</button>
