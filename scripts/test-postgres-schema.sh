@@ -22,7 +22,9 @@ if [[ "${KASBEMAN_LOCAL_SUPABASE:-0}" != "1" ]]; then
     -f supabase/migrations/20261129180000_tasks_reminders_core.sql \
     -f supabase/migrations/20261129193000_suppliers_purchasing_core.sql \
     -f supabase/migrations/20261129194000_purchase_order_submission.sql \
-    -f supabase/migrations/20261129195000_purchase_order_draft_rpc.sql
+    -f supabase/migrations/20261129195000_purchase_order_draft_rpc.sql \
+    -f supabase/migrations/20261129200000_accounting_ledger_core.sql \
+    -f supabase/migrations/20261129210000_tax_legal_registry.sql
 fi
 
 psql -v ON_ERROR_STOP=1 \
@@ -34,4 +36,6 @@ psql -v ON_ERROR_STOP=1 \
   -f supabase/tests/fk-index-smoke.sql \
   -f supabase/tests/notifications-smoke.sql \
   -f supabase/tests/tasks-reminders-smoke.sql \
-  -f supabase/tests/suppliers-purchasing-smoke.sql
+  -f supabase/tests/suppliers-purchasing-smoke.sql \
+  -f supabase/tests/accounting-ledger-smoke.sql \
+  -f supabase/tests/tax-legal-registry-smoke.sql
