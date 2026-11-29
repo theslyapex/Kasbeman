@@ -827,3 +827,14 @@ h1 span {
 .accounting-warning-panel ul { margin:0; padding-inline-start:20px; display:grid; gap:6px; color:var(--muted); font-size:12px; line-height:1.9; }
 .accounting-warning-ack { display:flex; align-items:flex-start; gap:9px; color:var(--text); font-size:12px; line-height:1.8; cursor:pointer; }
 .accounting-warning-ack input { margin-top:5px; accent-color:#b45309; }
+
+
+.accounting-report-card { display:grid; gap:13px; }
+.accounting-report-card h2 { margin:0; color:var(--text); font-size:17px; }
+.accounting-report-summary { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:13px 15px; border:1px solid rgba(148,163,184,.16); border-radius:12px; color:var(--muted); font-size:12px; }
+.accounting-report-summary strong { color:var(--text); }
+.accounting-trial-balance { overflow-x:auto; width:100%; }
+.accounting-trial-row { min-width:760px; display:grid; grid-template-columns:minmax(210px,1.5fr) repeat(4,minmax(125px,1fr)); gap:12px; align-items:center; padding:11px 12px; border-bottom:1px solid rgba(148,163,184,.12); color:var(--muted); font-size:11px; }
+.accounting-trial-row > span:not(:first-child) { direction:ltr; text-align:right; font-variant-numeric:tabular-nums; }
+.accounting-trial-row b { color:var(--text); }
+.accounting-trial-head { position:sticky; top:0; color:var(--text); font-weight:700; background:var(--surface, #fff); border-bottom-color:rgba(148,163,184,.3); }
