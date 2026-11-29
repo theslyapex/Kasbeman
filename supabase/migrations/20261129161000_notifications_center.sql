@@ -90,7 +90,7 @@ begin
   insert into public.notifications(business_id,user_id,notification_type,source_event_id,title,body,href)
   select new.business_id,bm.user_id,'ticket',new.id,v_title,v_body,
    '/dashboard/'||new.business_id::text||'/tickets?ticketId='||new.ticket_id::text
-  from (select v_ticket.created_by as user_id union select v_ticket.assignee_user_id) recipients
+  from (select v_ticket.created_by as user_id) recipients
   join public.business_members bm on bm.business_id=new.business_id
    and bm.user_id=recipients.user_id and bm.status='active'
   where recipients.user_id is not null and recipients.user_id<>new.actor_user_id
