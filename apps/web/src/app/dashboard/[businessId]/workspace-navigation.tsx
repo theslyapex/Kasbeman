@@ -5,13 +5,14 @@ import { NotificationsIndicator } from "./notifications-indicator";
 
 type WorkspaceNavigationProps = {
   businessId: string;
-  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search" | "notifications";
+  active: "overview" | "customers" | "tickets" | "members" | "products" | "inventory" | "sales" | "reports" | "settings" | "search" | "notifications" | "tasks";
 };
 
 const items = [
   { key: "overview", label: "نمای کلی", suffix: "" },
   { key: "customers", label: "مشتریان", suffix: "/customers" },
   { key: "tickets", label: "تیکت‌ها", suffix: "/tickets" },
+  { key: "tasks", label: "وظایف و یادآورها", suffix: "/tasks" },
   { key: "members", label: "اعضا و دسترسی", suffix: "/members" },
   { key: "products", label: "کالاها و خدمات", suffix: "/products" },
   { key: "inventory", label: "انبار و موجودی", suffix: "/inventory" },
