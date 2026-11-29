@@ -19,10 +19,10 @@ RETURNING id AS primary_task_id \gset
 
 DO $task_owner_scope$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.tasks WHERE id=:'primary_task_id'::uuid) THEN
+ IF NOT EXISTS(SELECT 1 FROM public.tasks WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid) THEN
   RAISE EXCEPTION 'Task creator cannot read the task';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM public.task_events WHERE task_id=:'primary_task_id'::uuid AND event_type='created') THEN
+ IF NOT EXISTS(SELECT 1 FROM public.task_events WHERE task_id=current_setting('kasbeman.test_primary_task_id')::uuid AND event_type='created') THEN
   RAISE EXCEPTION 'Task creation event was not recorded';
  END IF;
 END
@@ -37,7 +37,7 @@ SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 DO $task_branch_scope$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM public.tasks WHERE id=:'primary_task_id'::uuid) THEN
+ IF NOT EXISTS(SELECT 1 FROM public.tasks WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid) THEN
   RAISE EXCEPTION 'Assigned branch member cannot read an assigned task';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM public.notifications
@@ -51,7 +51,7 @@ DO $task_update_denied$
 BEGIN
  BEGIN
   UPDATE public.tasks SET title='ویرایش غیرمجاز'
-  WHERE id=:'primary_task_id'::uuid;
+  WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid;
   RAISE EXCEPTION 'Member changed task without tasks.update';
  EXCEPTION WHEN insufficient_privilege THEN NULL;
  END;
@@ -63,14 +63,14 @@ SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 
 UPDATE public.tasks SET status='done'
-WHERE id=:'primary_task_id'::uuid;
+WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid;
 
 DO $task_completion_integrity$
 BEGIN
- IF (SELECT completed_at FROM public.tasks WHERE id=:'primary_task_id'::uuid) IS NULL THEN
+ IF (SELECT completed_at FROM public.tasks WHERE id=current_setting('kasbeman.test_primary_task_id')::uuid) IS NULL THEN
   RAISE EXCEPTION 'Completed task did not receive completed_at';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM public.task_events WHERE task_id=:'primary_task_id'::uuid AND event_type='status_changed') THEN
+ IF NOT EXISTS(SELECT 1 FROM public.task_events WHERE task_id=current_setting('kasbeman.test_primary_task_id')::uuid AND event_type='status_changed') THEN
   RAISE EXCEPTION 'Task status event was not recorded';
  END IF;
 END
