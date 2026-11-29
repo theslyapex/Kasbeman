@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { signOutAction } from "@/app/actions/auth";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { WorkspaceNavigation } from "../workspace-navigation";
+import { SalesPanel } from "./sales-panel";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "فروش و فاکتورها" };
+
+export default async function BusinessSalesPage({ params }: { params: Promise<{ businessId: string }> }) {
+  const { businessId } = await params;
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) redirect("/login");
+  const { data: business, error } = await supabase.from("businesses").select("id,name").eq("id", businessId).maybeSingle();
+  if (error || !business) notFound();
+
+  const { data: assignments } = await supabase.from("member_role_assignments").select("role_id")
+    .eq("business_id", businessId).eq("user_id", auth.user.id).eq("status", "active");
+  const roleIds = [...new Set((assignments ?? []).map(x => x.role_id))];
+  const { data: rolePermissions } = roleIds.length
+    ? await supabase.from("role_permissions").select("permission_key").eq("business_id", businessId).in("role_id", roleIds)
+    : { data: [] as { permission_key: string }[] };
+  const permissions = new Set((rolePermissions ?? []).map(x => x.permission_key));
+
+  const [branchesResult, warehousesResult, productsResult, customersResult, salesResult] = await Promise.all([
+    supabase.from("branches").select("id,name").eq("business_id", businessId).eq("status", "active").order("name"),
+    supabase.from("warehouses").select("id,branch_id,name,status").eq("business_id", businessId).eq("status", "active").order("name"),
+    supabase.from("products").select("id,name,sku,product_type,sale_price").eq("business_id", businessId).eq("status", "active").order("name").limit(500),
+    supabase.from("customers").select("id,name").eq("business_id", businessId).eq("status", "active").order("name").limit(500),
+    supabase.from("sales").select("id,sale_number,customer_name,status,subtotal,discount_total,tax_total,grand_total,created_at").eq("business_id", businessId).order("created_at", {ascending:false}).limit(100),
+  ]);
+  const missingSchema = [warehousesResult, salesResult].some(x => x.error?.code === "42P01" || x.error?.code === "PGRST205");
+  const unexpected = [branchesResult, warehousesResult, productsResult, customersResult, salesResult].find(x => x.error && x.error.code !== "42P01" && x.error.code !== "PGRST205");
+  if (unexpected) throw new Error("دریافت اطلاعات فروش انجام نشد.");
+
+  return <main className="dashboard-shell">
+    <header className="dashboard-topbar"><Link className="brand" href="/dashboard"><span className="brand-mark">ک</span><span>کسبمن</span></Link><form action={signOutAction}><button className="signout-button" type="submit">خروج از حساب</button></form></header>
+    <WorkspaceNavigation businessId={businessId} active="sales" />
+    <section className="dashboard-heading"><span className="section-kicker">SALES & INVOICES</span><h1>فروش و فاکتورها {business.name}</h1><p>ایجاد پیش‌نویس، ثبت اقلام، تأیید فاکتور و به‌روزرسانی موجودی</p><div className="dashboard-shortcuts"><Link className="back-link" href={`/dashboard/${businessId}`}>بازگشت به نمای کلی</Link></div></section>
+    {missingSchema ? <p className="form-message error" role="alert">ساختار فروش هنوز در این پایگاه داده نصب نشده است؛ migration در مخزن آماده است و روی دیتابیس اصلی اجرا نشده.</p> : null}
+    <SalesPanel businessId={businessId} branches={branchesResult.data ?? []} warehouses={warehousesResult.data ?? []}
+      products={productsResult.data ?? []} customers={customersResult.data ?? []} sales={salesResult.data ?? []}
+      canRead={permissions.has("sales.invoices.read") && !missingSchema}
+      canManage={permissions.has("sales.invoices.manage") && !missingSchema}
+      canStockManage={permissions.has("inventory.stock.manage") && !missingSchema} />
+  </main>;
+}
