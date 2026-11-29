@@ -11,7 +11,7 @@ type Supplier = { id: string; name: string; phone: string | null; email: string 
 type Branch = { id: string; name: string };
 type Warehouse = { id: string; branch_id: string; name: string; status: string };
 type Product = { id: string; name: string; sku: string | null; purchase_price: number; product_type: string };
-type OrderItem = { id: string; product_id: string; product_name_snapshot: string; sku_snapshot: string | null; quantity: number; unit_cost: number; line_total: number; received_quantity: number };
+type OrderItem = { id: string; purchase_order_id: string; product_id: string; product_name_snapshot: string; sku_snapshot: string | null; quantity: number; unit_cost: number; line_total: number; received_quantity: number };
 type Receipt = { id: string; purchase_order_id: string; received_at: string; note: string | null };
 type Order = { id: string; branch_id: string; warehouse_id: string; supplier_id: string; order_number: string; status: string; order_date: string; expected_at: string | null; subtotal: number; notes: string | null; created_at: string; received_at: string | null };
 
@@ -39,11 +39,11 @@ export function PurchasingPanel(props: {
 
   const itemsByOrder = useMemo(() => {
     const grouped = new Map<string, OrderItem[]>();
-    for (const item of props.items) grouped.set(item.id ? (props.orders.find(o => o.id === itemOrderId(item.id, props.items, props.orders))?.id ?? "") : "", grouped.get("") ?? []);
-    const byId = new Map<string, OrderItem[]>();
-    for (const order of props.orders) byId.set(order.id, props.items.filter(item => itemOrderId(item.id, props.items, props.orders) === order.id));
-    return byId;
-  }, [props.items, props.orders]);
+    for (const item of props.items) {
+      grouped.set(item.purchase_order_id, [...(grouped.get(item.purchase_order_id) ?? []), item]);
+    }
+    return grouped;
+  }, [props.items]);
   const receiptsByOrder = useMemo(() => {
     const grouped = new Map<string, Receipt[]>();
     for (const receipt of props.receipts) grouped.set(receipt.purchase_order_id, [...(grouped.get(receipt.purchase_order_id) ?? []), receipt]);
@@ -218,8 +218,3 @@ export function PurchasingPanel(props: {
   </div>;
 }
 
-// The order-item relation is loaded separately; the server annotates it by order ID.
-function itemOrderId(itemId: string, allItems: OrderItem[], orders: Order[]) {
-  const candidate = allItems.find(item => item.id === itemId) as (OrderItem & { purchase_order_id?: string }) | undefined;
-  return candidate?.purchase_order_id ?? orders.find(order => order.id === (candidate as unknown as { purchase_order_id?: string })?.purchase_order_id)?.id ?? "";
-}
