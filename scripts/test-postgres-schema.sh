@@ -43,4 +43,5 @@ psql -v ON_ERROR_STOP=1 \
   -f supabase/tests/accounting-ledger-smoke.sql \
   -f supabase/tests/tax-legal-registry-smoke.sql \
   -f supabase/tests/tax-legal-admin-smoke.sql \
-  -f supabase/tests/tax-legal-version-supersession-smoke.sql
+  -f supabase/tests/tax-legal-version-supersession-smoke.sql \
+  -f supabase/tests/tax-legal-official-sources-smoke.sql
