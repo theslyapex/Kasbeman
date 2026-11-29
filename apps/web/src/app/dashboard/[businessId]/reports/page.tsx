@@ -64,6 +64,13 @@ export default async function BusinessReportsPage({
   let branches: Array<{id:string;name:string}> = [];
   let warehouses: Array<{id:string;name:string;branch_id:string}> = [];
   let movements: Array<{movement_type:string;quantity:number;from_branch_id:string|null;from_warehouse_id:string|null;to_branch_id:string|null;to_warehouse_id:string|null;created_at:string}> = [];
+  let previousSales: Array<{id:string;grand_total:number;tax_total:number;status:string}> = [];
+  let previousItems: Array<{id:string;sale_id:string;quantity:number;unit_price:number;discount_amount:number}> = [];
+  let previousCosts: Array<{sale_item_id:string;unit_cost:number}> = [];
+  const periodDays = Math.max(1, Math.round((new Date(endExclusive).getTime() - new Date(startAt).getTime()) / 86400000));
+  const previousEnd = startAt;
+  const previousStart = new Date(new Date(startAt).getTime() - periodDays * 86400000).toISOString();
+
   let dataError = false;
   let missingSchema = false;
 
@@ -84,6 +91,28 @@ export default async function BusinessReportsPage({
     warehouses = warehouseResult.data ?? [];
     missingSchema = [salesResult, branchResult, warehouseResult].some(x => x.error?.code === "42P01" || x.error?.code === "PGRST205");
     dataError ||= [salesResult, branchResult, warehouseResult].some(x => x.error && x.error.code !== "42P01" && x.error.code !== "PGRST205");
+
+    const previousSalesResult = await supabase.from("sales")
+      .select("id,grand_total,tax_total,status").eq("business_id", businessId)
+      .gte("created_at", previousStart).lt("created_at", previousEnd)
+      .order("created_at", { ascending: false }).limit(2000);
+    previousSales = previousSalesResult.data ?? [];
+    dataError ||= !!previousSalesResult.error && previousSalesResult.error.code !== "42P01" && previousSalesResult.error.code !== "PGRST205";
+    const previousIds = previousSales.filter(s => s.status === "confirmed").map(s => s.id);
+    if (previousIds.length) {
+      const previousItemResult = await supabase.from("sale_items")
+        .select("id,sale_id,quantity,unit_price,discount_amount")
+        .eq("business_id", businessId).in("sale_id", previousIds).limit(10000);
+      previousItems = previousItemResult.data ?? [];
+      dataError ||= !!previousItemResult.error && previousItemResult.error.code !== "42P01" && previousItemResult.error.code !== "PGRST205";
+      if (canCosts && previousItems.length) {
+        const previousCostResult = await supabase.from("sale_item_cost_snapshots")
+          .select("sale_item_id,unit_cost").eq("business_id", businessId)
+          .in("sale_item_id", previousItems.map(item => item.id)).limit(10000);
+        previousCosts = previousCostResult.data ?? [];
+        dataError ||= !!previousCostResult.error && previousCostResult.error.code !== "42P01" && previousCostResult.error.code !== "PGRST205";
+      }
+    }
     const confirmedIds = sales.filter(s => s.status === "confirmed").map(s => s.id);
     if (confirmedIds.length && !missingSchema) {
       const itemResult = await supabase.from("sale_items")
@@ -147,7 +176,7 @@ export default async function BusinessReportsPage({
       : dataError ? <p className="form-message error" role="alert">بخشی از اطلاعات گزارش دریافت نشد؛ دسترسی‌ها و وضعیت ساختار داده را بررسی کنید.</p>
       : <ReportsPanel businessId={businessId} from={start} to={end} rangeValid={rangeValid}
           canSales={canSales} canFinance={canFinance} canCosts={canCosts} canInventory={canInventory} canExport={canExport}
-          sales={sales} items={items} costSnapshots={costSnapshots} receipts={receipts} reversals={reversals} balances={balances}
+          sales={sales} items={items} costSnapshots={costSnapshots} previousSales={previousSales} previousItems={previousItems} previousCosts={previousCosts} receipts={receipts} reversals={reversals} balances={balances}
           branches={branches} warehouses={warehouses} movements={movements} />}
   </main>;
 }
