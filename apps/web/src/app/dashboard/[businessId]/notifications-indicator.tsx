@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export function NotificationsIndicator({ businessId }: { businessId: string }) {
+export function NotificationsIndicator({ businessId, active }: { businessId: string; active: boolean }) {
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function NotificationsIndicator({ businessId }: { businessId: string }) {
   return (
     <Link
       href={`/dashboard/${businessId}/notifications`}
-      className="workspace-navigation-link notification-indicator-link"
+      className={`workspace-navigation-link notification-indicator-link${active ? " is-active" : ""}`}
       aria-label={unread ? `اعلان‌ها، ${unread} خوانده‌نشده` : "اعلان‌ها"}
     >
       اعلان‌ها
