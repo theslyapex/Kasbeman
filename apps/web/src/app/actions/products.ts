@@ -47,3 +47,47 @@ export async function createProductAction(input: unknown): Promise<ProductAction
   revalidatePath(`/dashboard/${parsed.data.businessId}`);
   return { notice: "کالا یا خدمت با موفقیت ثبت شد." };
 }
+
+
+const updateSchema = schema.extend({ productId: z.string().uuid() });
+
+export async function updateProductAction(input: unknown): Promise<ProductActionResult> {
+  const parsed = updateSchema.safeParse(input);
+  if (!parsed.success) return { error: "اطلاعات ویرایش کالا معتبر نیست." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const v = parsed.data;
+  const { error } = await supabase.from("products").update({
+    name: v.name, sku: v.sku || null, barcode: v.barcode || null,
+    product_type: v.productType, unit_name: v.unitName,
+    sale_price: v.salePrice, purchase_price: v.purchasePrice,
+    description: v.description || null,
+  }).eq("business_id", v.businessId).eq("id", v.productId);
+  if (error) {
+    if (error.code === "23505") return { error: "کد کالا یا بارکد تکراری است." };
+    if (error.code === "42501") return { error: "مجوز ویرایش این کالا را ندارید." };
+    return { error: "ویرایش کالا انجام نشد." };
+  }
+  revalidatePath(`/dashboard/${v.businessId}/products`);
+  revalidatePath(`/dashboard/${v.businessId}/inventory`);
+  return { notice: "اطلاعات کالا به‌روزرسانی شد." };
+}
+
+export async function setProductArchivedAction(input: { businessId: string; productId: string; archived: boolean }): Promise<ProductActionResult> {
+  const parsed = z.object({ businessId: z.string().uuid(), productId: z.string().uuid(), archived: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { error: "درخواست معتبر نیست." };
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "برای ادامه وارد حساب شوید." };
+  const { error } = await supabase.from("products").update({ status: parsed.data.archived ? "archived" : "active" })
+    .eq("business_id", parsed.data.businessId).eq("id", parsed.data.productId);
+  if (error) {
+    if (error.code === "42501") return { error: "مجوز تغییر وضعیت این کالا را ندارید." };
+    if (error.code === "23503" || error.code === "P0001") return { error: "این کالا به سوابق انبار یا فروش متصل است و امکان بایگانی آن وجود ندارد." };
+    return { error: "تغییر وضعیت کالا انجام نشد." };
+  }
+  revalidatePath(`/dashboard/${parsed.data.businessId}/products`);
+  revalidatePath(`/dashboard/${parsed.data.businessId}/inventory`);
+  return { notice: parsed.data.archived ? "کالا بایگانی شد." : "کالا دوباره فعال شد." };
+}
