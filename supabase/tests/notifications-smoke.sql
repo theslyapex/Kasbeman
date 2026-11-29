@@ -57,7 +57,7 @@ BEGIN
   RAISE EXCEPTION 'Ticket lifecycle events did not create owner notifications';
  END IF;
  IF EXISTS (SELECT 1 FROM public.notifications
-   WHERE business_id=v_business AND user_id='10000000-0000-4000-8000-000000000002') THEN
+   WHERE business_id=v_business AND user_id='10000000-0000-4000-8000-000000000005') THEN
   RAISE EXCEPTION 'A user can read another member notification';
  END IF;
  IF EXISTS (SELECT 1 FROM public.notifications
