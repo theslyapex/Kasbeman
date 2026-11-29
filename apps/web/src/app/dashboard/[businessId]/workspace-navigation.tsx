@@ -35,7 +35,7 @@ export function WorkspaceNavigation({ businessId, active }: WorkspaceNavigationP
           {item.label}
         </Link>
       ))}
-      <NotificationsIndicator businessId={businessId} />
+      <NotificationsIndicator businessId={businessId} active={active === "notifications"} />
     </nav>
   );
 }
