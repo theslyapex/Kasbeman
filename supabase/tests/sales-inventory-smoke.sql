@@ -370,6 +370,48 @@ BEGIN
 END
 $$;
 
+-- A tenant must not create an invoice using another tenant's product,
+-- and a sale cannot pair a branch with a warehouse owned by another branch.
+DO $sale_tenant_guards$
+BEGIN
+  BEGIN
+    PERFORM public.create_sale_draft(
+      current_setting('kasbeman.test_business_id')::uuid,
+      current_setting('kasbeman.test_branch_id')::uuid,
+      current_setting('kasbeman.test_warehouse_id')::uuid,
+      'CI-CROSS-TENANT-PRODUCT',
+      jsonb_build_array(jsonb_build_object(
+        'product_id', current_setting('kasbeman.test_other_product_id')::uuid,
+        'quantity', 1,
+        'discount_amount', 0,
+        'tax_amount', 0
+      )),
+      NULL, NULL, 'Must reject another tenant product'
+    );
+    RAISE EXCEPTION 'Sale draft accepted a product from another tenant';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM public.create_sale_draft(
+      current_setting('kasbeman.test_business_id')::uuid,
+      current_setting('kasbeman.test_branch_id')::uuid,
+      current_setting('kasbeman.test_second_warehouse_id')::uuid,
+      'CI-WRONG-BRANCH-WAREHOUSE',
+      jsonb_build_array(jsonb_build_object(
+        'product_id', current_setting('kasbeman.test_product_id')::uuid,
+        'quantity', 1,
+        'discount_amount', 0,
+        'tax_amount', 0
+      )),
+      NULL, NULL, 'Must reject mismatched branch and warehouse'
+    );
+    RAISE EXCEPTION 'Sale draft accepted a warehouse from another branch';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END
+$sale_tenant_guards$;
+
 SELECT public.create_sale_draft(
   :'business_id'::uuid,
   :'branch_id'::uuid,
