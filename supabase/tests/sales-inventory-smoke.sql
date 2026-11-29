@@ -838,6 +838,13 @@ BEGIN
     RAISE EXCEPTION 'sales.invoices.read did not grant sales visibility';
   END IF;
 
+  UPDATE public.businesses
+  SET name = 'تغییر غیرمجاز تنظیمات'
+  WHERE id = current_setting('kasbeman.test_business_id')::uuid;
+  IF FOUND THEN
+    RAISE EXCEPTION 'Member without business.settings.manage updated business settings';
+  END IF;
+
   UPDATE public.sales SET notes = 'unauthorized draft edit'
   WHERE id = current_setting('kasbeman.test_insufficient_sale_id')::uuid;
   IF FOUND THEN
