@@ -53,7 +53,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final term = (value ?? _controller.text)
         .trim()
         .replaceAll(RegExp(r'[^A-Za-z0-9\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s@.+-]'), ' ')
-        .replaceAll(RegExp(r'[^A-Za-z0-9\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s@.+-]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ');
     if (term.length < 2) {
       setState(() {
         _error = 'حداقل دو نویسه وارد کن.';
