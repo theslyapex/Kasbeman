@@ -13,12 +13,11 @@ VALUES
   ('72000000-0000-4000-8000-000000000002','other','سند آزمایشی پیش‌نویس','مرجع آزمایشی','CI-TAX-DRAFT','71000000-0000-4000-8000-000000000001','draft');
 
 INSERT INTO public.tax_legal_versions
-  (id,document_id,version_number,valid_from,source_id,source_url,source_checksum,
-   review_status,reviewed_by,reviewed_at,published_at)
+  (id,document_id,version_number,valid_from,source_id,source_url,source_checksum)
 VALUES
   ('73000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000001',1,
    '2026-01-01','71000000-0000-4000-8000-000000000001','https://example.gov.test/tax-ci/v1',
-   repeat('a',64),'verified','10000000-0000-4000-8000-000000000001',now(),now());
+   repeat('a',64));
 
 INSERT INTO public.tax_legal_versions
   (id,document_id,version_number,valid_from,source_id,source_url,source_checksum)
@@ -32,6 +31,15 @@ INSERT INTO public.tax_legal_provisions
 VALUES
   ('74000000-0000-4000-8000-000000000001','73000000-0000-4000-8000-000000000001',
    'article','CI-1','متن مصنوعی ماده آزمایشی برای بررسی نسخه‌بندی.','ماده آزمایشی نسخه‌بندی');
+
+-- Provisions are loaded into a draft first; only then is the complete version
+-- reviewed and published, matching the real editorial workflow.
+UPDATE public.tax_legal_versions
+SET review_status='verified',
+    reviewed_by='10000000-0000-4000-8000-000000000001',
+    reviewed_at=now(),
+    published_at=now()
+WHERE id='73000000-0000-4000-8000-000000000001';
 
 DO $tax_registry_test$
 BEGIN
