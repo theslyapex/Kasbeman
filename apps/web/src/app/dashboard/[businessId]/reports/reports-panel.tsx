@@ -79,7 +79,7 @@ export function ReportsPanel(props: {
       rows.push(["انبار","خروجی",String(movementSummary.out),"واحد کالا"]);
       rows.push(["انبار","انتقال",String(movementSummary.transfer),"واحد کالا"]);
     }
-    const content = "\\uFEFF" + rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+    const content = "\uFEFF" + rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([content],{type:"text/csv;charset=utf-8"}));
     const a = document.createElement("a"); a.href=url; a.download=`kasbeman-reports-${props.from}-${props.to}.csv`; a.click();
     URL.revokeObjectURL(url);
