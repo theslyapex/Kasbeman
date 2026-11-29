@@ -52,6 +52,7 @@ class _SalesScreenState extends State<SalesScreen> {
     List<InventoryProduct> products,
     List<InventoryWarehouse> warehouses,
     List<CustomerRecord> customers,
+    List<SaleRecord> sales,
   })> _load() async {
     final result = await Future.wait<Object>([
       widget.repository.fetchProducts(widget.membership.businessId),
