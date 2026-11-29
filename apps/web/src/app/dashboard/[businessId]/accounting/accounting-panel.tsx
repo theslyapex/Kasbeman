@@ -33,12 +33,24 @@ type JournalLine = {
   credit: number | string;
 };
 type DraftLine = { accountId: string; description: string; debit: string; credit: string };
+type TrialBalanceRow = {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: string;
+  normal_balance: string;
+  debit_total: string | number;
+  credit_total: string | number;
+  balance_debit: string | number;
+  balance_credit: string | number;
+};
 
 type Props = {
   businessId: string;
   accounts: Account[];
   entries: JournalEntry[];
   lines: JournalLine[];
+  trialBalance: TrialBalanceRow[];
   canRead: boolean;
   canManage: boolean;
   canPost: boolean;
@@ -86,6 +98,9 @@ export function AccountingPanel(props: Props) {
   const debitTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit || "0"), 0n);
   const creditTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit || "0"), 0n);
   const balanced = debitTotal > 0n && debitTotal === creditTotal;
+  const reportDebitTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.debit_total), 0n);
+  const reportCreditTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.credit_total), 0n);
+  const reportBalanced = reportDebitTotal === reportCreditTotal;
 
   const warnings = useMemo(() => {
     const current: string[] = [];
@@ -213,6 +228,26 @@ export function AccountingPanel(props: Props) {
 
         <button className="form-submit" type="submit" disabled={busy || props.accounts.length === 0}>{busy ? "در حال ثبت..." : "ذخیره پیش‌نویس"}</button>
       </form>
+    </section> : null}
+
+    {props.canRead ? <section className="team-card accounting-report-card">
+      <div className="customer-list-heading"><div><h2>تراز آزمایشی</h2><p>خلاصه گردش حساب‌ها بر اساس اسناد قطعی‌شده</p></div></div>
+      <div className="accounting-report-summary">
+        <span>جمع گردش بدهکار <strong>{money(reportDebitTotal)}</strong></span>
+        <span>جمع گردش بستانکار <strong>{money(reportCreditTotal)}</strong></span>
+        <span className={reportBalanced ? "accounting-balanced" : "accounting-unbalanced"}>{reportBalanced ? "تراز گزارش برقرار است" : "مغایرت در تراز گزارش"}</span>
+      </div>
+      <div className="accounting-trial-balance">
+        <div className="accounting-trial-row accounting-trial-head"><span>کد و نام حساب</span><span>گردش بدهکار</span><span>گردش بستانکار</span><span>مانده بدهکار</span><span>مانده بستانکار</span></div>
+        {props.trialBalance.map((row) => <div className="accounting-trial-row" key={row.account_id}>
+          <span><b>{row.account_code}</b> · {row.account_name}</span>
+          <span>{money(row.debit_total)}</span>
+          <span>{money(row.credit_total)}</span>
+          <span>{money(row.balance_debit)}</span>
+          <span>{money(row.balance_credit)}</span>
+        </div>)}
+        {props.trialBalance.length === 0 ? <p className="team-muted customer-empty">برای نمایش تراز، ابتدا اسناد حسابداری قطعی‌شده ثبت کنید.</p> : null}
+      </div>
     </section> : null}
 
     {props.canRead ? <section className="team-card accounting-list-card">
