@@ -6,7 +6,7 @@ const capabilities = [
   { icon: "warehouse", number: "03", title: "کنترل دقیق عملیات", body: "انبارها، فاکتورها، سفارش‌ها و تیم را با اطلاعات به‌روز مدیریت کن." },
 ];
 
-const modules = [
+const modules: [string, string, string][] = [
   ["customer", "مدیریت مشتریان", "CRM"],
   ["shop", "فروش و سفارش‌ها", "SALES"],
   ["warehouse", "انبارداری چندگانه", "INVENTORY"],
