@@ -752,4 +752,73 @@ revoke all on function public.post_accounting_journal_entry(uuid)
 grant execute on function public.post_accounting_journal_entry(uuid)
   to authenticated;
 
+
+-- Read-only trial balance. Only posted journal lines affect financial reports.
+create or replace function public.get_accounting_trial_balance(
+  p_business_id uuid,
+  p_date_from date default null,
+  p_date_to date default null
+)
+returns table (
+  account_id uuid,
+  account_code text,
+  account_name text,
+  account_type text,
+  normal_balance text,
+  debit_total numeric,
+  credit_total numeric,
+  balance_debit numeric,
+  balance_credit numeric
+)
+language plpgsql
+security invoker
+set search_path = ''
+as $accounting$
+begin
+  if (select auth.uid()) is null
+     or not private.has_business_permission(p_business_id, 'finance.journals.read', null)
+        and not private.has_business_permission(p_business_id, 'finance.journals.manage', null)
+        and not private.has_business_permission(p_business_id, 'finance.journals.post', null) then
+    raise exception 'Not authorized to read accounting reports' using errcode = '42501';
+  end if;
+
+  if p_date_from is not null and p_date_to is not null and p_date_from > p_date_to then
+    raise exception 'Report start date must not be after end date' using errcode = '22023';
+  end if;
+
+  return query
+  select
+    a.id,
+    a.account_code,
+    a.name,
+    a.account_type,
+    a.normal_balance,
+    coalesce(t.debit_total, 0)::numeric,
+    coalesce(t.credit_total, 0)::numeric,
+    greatest(coalesce(t.debit_total, 0) - coalesce(t.credit_total, 0), 0)::numeric,
+    greatest(coalesce(t.credit_total, 0) - coalesce(t.debit_total, 0), 0)::numeric
+  from public.accounting_accounts a
+  left join (
+    select
+      l.account_id,
+      sum(l.debit)::numeric as debit_total,
+      sum(l.credit)::numeric as credit_total
+    from public.accounting_journal_lines l
+    join public.accounting_journal_entries e
+      on e.business_id = l.business_id and e.id = l.journal_entry_id
+    where l.business_id = p_business_id
+      and e.status = 'posted'
+      and (p_date_from is null or e.entry_date >= p_date_from)
+      and (p_date_to is null or e.entry_date <= p_date_to)
+    group by l.account_id
+  ) t on t.account_id = a.id
+  where a.business_id = p_business_id
+  order by a.account_code;
+end;
+$accounting$;
+revoke all on function public.get_accounting_trial_balance(uuid, date, date)
+  from public, anon, authenticated;
+grant execute on function public.get_accounting_trial_balance(uuid, date, date)
+  to authenticated;
+
 commit;
