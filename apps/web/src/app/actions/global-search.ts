@@ -30,7 +30,7 @@ export async function searchBusinessAction(input: unknown): Promise<GlobalSearch
   if (authError || !auth.user) return { items: [], error: "برای جست‌وجو ابتدا وارد حساب شوید." };
 
   const { businessId } = parsed.data;
-  const term = parsed.data.query.replace(/[^\p{L}\p{N}\s@.+-]/gu, " ").replace(/\s+/g, " ").trim();
+  const term = parsed.data.query.replace(/[^A-Za-z0-9\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s@.+-]/g, " ").replace(/\s+/g, " ").trim();
   if (term.length < 2) return { items: [], error: "عبارت جست‌وجو معتبر نیست." };
   const pattern = `%${term}%`;
 
