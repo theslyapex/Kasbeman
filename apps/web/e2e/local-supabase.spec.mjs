@@ -72,7 +72,7 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByLabel("نوع عملیات").selectOption("in");
   await page.getByLabel("کالا", { exact: true }).selectOption({ label: productName });
   await page.getByLabel("مقدار").fill("20");
-  await page.getByLabel("شعبه مقصد").selectOption({ index: 1 });
+  await page.getByLabel("شعبه مقصد").selectOption({ index: 0 });
   await page.getByLabel("انبار مقصد").selectOption({ index: 1 });
   await page.getByRole("button", { name: "ثبت عملیات" }).click();
   await expect(page.getByText("گردش موجودی ثبت شد و مانده انبار به‌روزرسانی شد.")).toBeVisible();
@@ -80,8 +80,8 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("link", { name: "فروش و فاکتورها" }).click();
   await page.getByRole("button", { name: "+ فاکتور جدید" }).click();
   await page.getByLabel("شماره فاکتور").fill(invoiceNumber);
-  await page.getByLabel("شعبه", { exact: true }).selectOption({ index: 1 });
-  await page.getByLabel("انبار", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("شعبه", { exact: true }).selectOption({ index: 0 });
+  await page.getByLabel("انبار", { exact: true }).selectOption({ index: 0 });
   await page.getByLabel("مشتری (اختیاری)").selectOption({ label: customerName });
   await page.getByLabel("کالا یا خدمت").selectOption({ label: productName });
   await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
