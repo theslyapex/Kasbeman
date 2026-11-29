@@ -81,6 +81,18 @@ export default async function BusinessOverviewPage({
         <article className="overview-stat"><span>تیکت‌ها</span><strong>{tickets.toLocaleString("fa-IR")}</strong><small>درخواست‌های ثبت‌شده</small></article>
       </section>
 
+      <section className="overview-quick-actions" aria-labelledby="quick-actions-title">
+        <div className="overview-quick-actions-heading">
+          <div><span className="section-kicker">QUICK ACTIONS</span><h2 id="quick-actions-title">دسترسی سریع</h2><p>کارهای پرتکرار را مستقیم از نمای کلی شروع کن.</p></div>
+        </div>
+        <div className="overview-quick-actions-grid">
+          <Link href={`/dashboard/${businessId}/customers`}><span className="quick-action-icon" aria-hidden="true">＋</span><span><strong>ثبت مشتری</strong><small>ایجاد پرونده مشتری جدید</small></span><span className="quick-action-arrow" aria-hidden="true">←</span></Link>
+          <Link href={`/dashboard/${businessId}/tickets`}><span className="quick-action-icon" aria-hidden="true">◎</span><span><strong>پیگیری درخواست</strong><small>مدیریت تیکت‌ها و گفتگوها</small></span><span className="quick-action-arrow" aria-hidden="true">←</span></Link>
+          <Link href={`/dashboard/${businessId}/sales`}><span className="quick-action-icon" aria-hidden="true">↗</span><span><strong>ثبت فروش</strong><small>ساخت فاکتور جدید</small></span><span className="quick-action-arrow" aria-hidden="true">←</span></Link>
+          <Link href={`/dashboard/${businessId}/inventory`}><span className="quick-action-icon" aria-hidden="true">▦</span><span><strong>بررسی موجودی</strong><small>مشاهده انبارها و گردش کالا</small></span><span className="quick-action-arrow" aria-hidden="true">←</span></Link>
+        </div>
+      </section>
+
       <section className="business-section">
         <div className="business-section-heading">
           <div><h2>ابزارهای فضای کاری</h2><p>ماژول‌های فعال نسخه فعلی کسبمن</p></div>
