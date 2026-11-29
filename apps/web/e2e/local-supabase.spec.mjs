@@ -60,7 +60,7 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("button", { name: "جست‌وجو" }).click();
   await expect(page.getByRole("link", { name: new RegExp(customerName) })).toBeVisible();
 
-  await page.getByRole("link", { name: "مرکز تیکت" }).click();
+  await page.getByRole("link", { name: "تیکت‌ها" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`مرکز تیکت ${businessName}`) })).toBeVisible();
   await page.getByRole("button", { name: "+ تیکت جدید" }).click();
   await page.getByLabel("عنوان").fill(ticketTitle);
