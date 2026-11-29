@@ -82,8 +82,8 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("link", { name: "فروش و فاکتورها" }).click();
   await page.getByRole("button", { name: "+ فاکتور جدید" }).click();
   await page.getByLabel("شماره فاکتور").fill(invoiceNumber);
-  await await page.locator('select[name="branchId"]').selectOption({ index: 0 });
-  await await page.locator('select[name="warehouseId"]').selectOption({ index: 0 });
+  await page.locator('select[name="branchId"]').selectOption({ index: 0 });
+  await page.locator('select[name="warehouseId"]').selectOption({ index: 0 });
   await page.getByLabel("مشتری (اختیاری)").selectOption({ label: customerName });
   await page.getByLabel("کالا یا خدمت").selectOption({ label: productName });
   await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
