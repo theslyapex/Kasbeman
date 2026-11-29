@@ -284,12 +284,15 @@ begin
   end if;
 
   if new.parent_id is not null then
+    -- Serialize hierarchy edits per business so concurrent moves cannot create a cycle.
+    perform pg_advisory_xact_lock(hashtextextended(new.business_id::text, 0));
+
     select a.account_type, a.is_active
       into v_parent_type, v_parent_active
     from public.accounting_accounts a
     where a.business_id = new.business_id
       and a.id = new.parent_id
-    for key share;
+    for share;
 
     if not found or v_parent_active is distinct from true then
       raise exception 'Parent account must exist and be active in the same business'
@@ -426,7 +429,8 @@ begin
 
   select a.is_active into v_active
   from public.accounting_accounts a
-  where a.business_id = new.business_id and a.id = new.account_id;
+  where a.business_id = new.business_id and a.id = new.account_id
+  for share;
   if v_active is distinct from true then
     raise exception 'Journal lines require an active account'
       using errcode = '22023';
@@ -714,6 +718,17 @@ begin
     raise exception 'Journal is not balanced; debit and credit totals must match'
       using errcode = '23514';
   end if;
+
+  -- Hold shared locks on every referenced account until the posting transaction
+  -- commits, so an account cannot be deactivated during the final validation.
+  perform a.id
+  from public.accounting_accounts a
+  join public.accounting_journal_lines l
+    on l.business_id = a.business_id and l.account_id = a.id
+  where l.business_id = v_entry.business_id
+    and l.journal_entry_id = v_entry.id
+  order by a.id
+  for share of a;
 
   if exists (
     select 1
