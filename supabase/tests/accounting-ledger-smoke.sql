@@ -66,12 +66,15 @@ VALUES
   (current_setting('kasbeman.accounting_business_id')::uuid, :'test_parent_account_id'::uuid, '9010', 'حساب آزمایشی فرزند', 'asset', 'debit', auth.uid())
 RETURNING id AS test_child_account_id \gset
 
+SELECT set_config('kasbeman.test_parent_account_id', :'test_parent_account_id', false);
+SELECT set_config('kasbeman.test_child_account_id', :'test_child_account_id', false);
+
 DO $accounting_test$
 BEGIN
   BEGIN
     UPDATE public.accounting_accounts
-    SET parent_id = :'test_child_account_id'::uuid
-    WHERE id = :'test_parent_account_id'::uuid;
+    SET parent_id = current_setting('kasbeman.test_child_account_id')::uuid
+    WHERE id = current_setting('kasbeman.test_parent_account_id')::uuid;
     RAISE EXCEPTION 'A circular account hierarchy was accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
