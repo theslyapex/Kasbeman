@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
-DO $$
+DO $accounting_test$
 BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.accounting_accounts'::regclass)
      OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.accounting_journal_entries'::regclass)
@@ -21,7 +21,7 @@ BEGIN
     RAISE EXCEPTION 'Accounting RPC execution grants are incorrect';
   END IF;
 END
-$$;
+$accounting_test$;
 
 INSERT INTO auth.users (id, raw_user_meta_data)
 VALUES ('10000000-0000-4000-8000-000000000008', '{"full_name":"Kasbeman Accounting Test Owner"}');
@@ -69,7 +69,7 @@ SELECT set_config('kasbeman.accounting_entry_id', :'journal_entry_id', false);
 SELECT set_config('kasbeman.accounting_cash_account_id', :'cash_account_id', false);
 SELECT set_config('kasbeman.accounting_payable_account_id', :'payable_account_id', false);
 
-DO $$
+DO $accounting_test$
 BEGIN
   BEGIN
     PERFORM public.post_accounting_journal_entry(
@@ -85,7 +85,7 @@ BEGIN
     RAISE EXCEPTION 'Rejected posting changed the journal status';
   END IF;
 END
-$$;
+$accounting_test$;
 
 INSERT INTO public.accounting_journal_lines
   (business_id, journal_entry_id, line_number, account_id, description, debit, credit)
@@ -103,7 +103,7 @@ SELECT public.post_accounting_journal_entry(
   current_setting('kasbeman.accounting_entry_id')::uuid
 );
 
-DO $$
+DO $accounting_test$
 DECLARE
   v_status text;
   v_debit numeric(18,2);
@@ -140,11 +140,11 @@ BEGIN
     NULL;
   END;
 END
-$$;
+$accounting_test$;
 
 RESET ROLE;
 
-DO $$
+DO $accounting_test$
 BEGIN
   IF (SELECT count(*) FROM private.accounting_audit_log
       WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid
@@ -152,4 +152,4 @@ BEGIN
     RAISE EXCEPTION 'Accounting journal audit events were not recorded';
   END IF;
 END
-$$;
+$accounting_test$;
