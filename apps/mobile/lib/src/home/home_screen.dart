@@ -7,6 +7,7 @@ import '../workspace/business_settings_screen.dart';
 import '../tickets/tickets_screen.dart';
 import '../search/global_search_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../tasks/tasks_screen.dart';
 import '../workspace/branch_selection_store.dart';
 import '../workspace/create_branch_screen.dart';
 import '../workspace/manage_branches_screen.dart';
@@ -452,6 +453,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         icon: const Icon(Icons.support_agent_outlined),
                                         label: const Text('مرکز تیکت‌ها'),
+                                      ),
+                                    ),
+                                  if (result.permissions.contains('tasks.read') ||
+                                      result.permissions.contains('tasks.create'))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: FilledButton.icon(
+                                        onPressed: () => Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => TasksScreen(
+                                              membership: widget.membership,
+                                              branchId: selected.id,
+                                              permissions: result.permissions,
+                                            ),
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.task_alt_outlined),
+                                        label: const Text('وظایف و یادآورها'),
                                       ),
                                     ),
                                 ],
