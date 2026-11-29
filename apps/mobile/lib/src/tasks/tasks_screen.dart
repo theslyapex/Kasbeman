@@ -58,9 +58,9 @@ class _TasksScreenState extends State<TasksScreen>{
  Future<DateTime?> _pickDateTime(DateTime? initial) async {
   final now=DateTime.now();
   final date=await showDatePicker(context:context,initialDate:initial??now,firstDate:DateTime(now.year-1),lastDate:DateTime(now.year+10));
-  if(date==null)return null;
+  if(!mounted||date==null)return null;
   final time=await showTimePicker(context:context,initialTime:TimeOfDay.fromDateTime(initial??now));
-  if(time==null)return null;
+  if(!mounted||time==null)return null;
   return DateTime(date.year,date.month,date.day,time.hour,time.minute);
  }
  String _date(dynamic value){
