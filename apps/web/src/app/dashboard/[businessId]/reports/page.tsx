@@ -1,5 +1,3 @@
-"use server";
-
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/auth";
@@ -55,6 +53,7 @@ export default async function BusinessReportsPage({
   let sales: Array<{id:string;sale_number:string;branch_id:string;warehouse_id:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;created_at:string}> = [];
   let items: Array<{sale_id:string;product_name_snapshot:string;quantity:number;line_total:number}> = [];
   let receipts: Array<{id:string;sale_id:string;amount:number;received_at:string}> = [];
+  let balances: Array<{sale_id:string;balance_due:number}> = [];
   let reversals: Array<{receipt_id:string;amount:number;reversed_at:string}> = [];
   let branches: Array<{id:string;name:string}> = [];
   let warehouses: Array<{id:string;name:string;branch_id:string}> = [];
@@ -82,6 +81,12 @@ export default async function BusinessReportsPage({
         .eq("business_id", businessId).in("sale_id", confirmedIds).limit(10000);
       items = itemResult.data ?? [];
       dataError ||= !!itemResult.error && itemResult.error.code !== "42P01" && itemResult.error.code !== "PGRST205";
+      if (canFinance) {
+        const balanceResult = await supabase.from("customer_invoice_balance_summary")
+          .select("sale_id,balance_due").eq("business_id", businessId).in("sale_id", confirmedIds).limit(2000);
+        balances = balanceResult.data ?? [];
+        dataError ||= !!balanceResult.error && balanceResult.error.code !== "42P01" && balanceResult.error.code !== "PGRST205";
+      }
     }
   }
 
@@ -92,14 +97,11 @@ export default async function BusinessReportsPage({
       .order("received_at", { ascending: false }).limit(5000);
     receipts = receiptsResult.data ?? [];
     dataError ||= !!receiptsResult.error && receiptsResult.error.code !== "42P01" && receiptsResult.error.code !== "PGRST205";
-    const receiptIds = receipts.map(r => r.id);
-    if (receiptIds.length) {
-      const reversalResult = await supabase.from("customer_receipt_reversals")
-        .select("receipt_id,amount,reversed_at").eq("business_id", businessId)
-        .in("receipt_id", receiptIds).limit(5000);
-      reversals = reversalResult.data ?? [];
-      dataError ||= !!reversalResult.error && reversalResult.error.code !== "42P01" && reversalResult.error.code !== "PGRST205";
-    }
+    const reversalResult = await supabase.from("customer_receipt_reversals")
+      .select("receipt_id,amount,reversed_at").eq("business_id", businessId)
+      .gte("reversed_at", startAt).lt("reversed_at", endExclusive).limit(5000);
+    reversals = reversalResult.data ?? [];
+    dataError ||= !!reversalResult.error && reversalResult.error.code !== "42P01" && reversalResult.error.code !== "PGRST205";
   }
 
   if (canInventory) {
@@ -128,7 +130,7 @@ export default async function BusinessReportsPage({
       : dataError ? <p className="form-message error" role="alert">بخشی از اطلاعات گزارش دریافت نشد؛ دسترسی‌ها و وضعیت ساختار داده را بررسی کنید.</p>
       : <ReportsPanel businessId={businessId} from={start} to={end} rangeValid={rangeValid}
           canSales={canSales} canFinance={canFinance} canInventory={canInventory} canExport={canExport}
-          sales={sales} items={items} receipts={receipts} reversals={reversals}
+          sales={sales} items={items} receipts={receipts} reversals={reversals} balances={balances}
           branches={branches} warehouses={warehouses} movements={movements} />}
   </main>;
 }
