@@ -36,7 +36,11 @@ function zipStore(files:Array<{name:string;data:string}>) {
   const end=new Uint8Array(22), ev=new DataView(end.buffer);
   put32(ev,0,0x06054b50); put16(ev,4,0); put16(ev,6,0); put16(ev,8,files.length); put16(ev,10,files.length);
   put32(ev,12,centralSize); put32(ev,16,offset); put16(ev,20,0);
-  return new Blob([...chunks,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const parts=[...chunks,...central,end];
+  const output=new Uint8Array(parts.reduce((sum,part)=>sum+part.length,0));
+  let cursor=0;
+  for (const part of parts) { output.set(part,cursor); cursor+=part.length; }
+  return new Blob([output.buffer as ArrayBuffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 function buildXlsx(sheets:WorkbookSheet[]) {
   const files:Array<{name:string;data:string}>=[
