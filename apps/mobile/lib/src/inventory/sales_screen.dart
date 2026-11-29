@@ -27,6 +27,7 @@ class _SalesScreenState extends State<SalesScreen> {
     List<InventoryProduct> products,
     List<InventoryWarehouse> warehouses,
     List<CustomerRecord> customers,
+    List<SaleRecord> sales,
   })> _data;
 
   @override
@@ -43,6 +44,7 @@ class _SalesScreenState extends State<SalesScreen> {
             products: <InventoryProduct>[],
             warehouses: <InventoryWarehouse>[],
             customers: <CustomerRecord>[],
+            sales: <SaleRecord>[],
           ));
   }
 
@@ -60,11 +62,16 @@ class _SalesScreenState extends State<SalesScreen> {
       widget.permissions.contains('crm.customers.read')
           ? widget.repository.fetchCustomers(widget.membership.businessId)
           : Future.value(const <CustomerRecord>[]),
+      widget.repository.fetchSales(
+        businessId: widget.membership.businessId,
+        branchId: widget.branch.id,
+      ),
     ]);
     return (
       products: result[0] as List<InventoryProduct>,
       warehouses: result[1] as List<InventoryWarehouse>,
       customers: result[2] as List<CustomerRecord>,
+      sales: result[3] as List<SaleRecord>,
     );
   }
 
@@ -81,11 +88,21 @@ class _SalesScreenState extends State<SalesScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('ثبت فروش')),
+      appBar: AppBar(
+        title: const Text('فروش و فاکتورها'),
+        actions: [
+          IconButton(
+            tooltip: 'تازه‌سازی',
+            onPressed: () => setState(() => _data = _load()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: FutureBuilder<({
         List<InventoryProduct> products,
         List<InventoryWarehouse> warehouses,
         List<CustomerRecord> customers,
+        List<SaleRecord> sales,
       })>(
         future: _data,
         builder: (context, snapshot) {
@@ -98,10 +115,17 @@ class _SalesScreenState extends State<SalesScreen> {
           final products = snapshot.data!.products.where((p) => p.status == 'active').toList();
           final warehouses = snapshot.data!.warehouses;
           if (products.isEmpty || warehouses.isEmpty) {
-            return Center(
-              child: Text(products.isEmpty
-                  ? 'ابتدا کالا یا خدمت فعال ثبت کن.'
-                  : 'برای این شعبه انبار فعال وجود ندارد.'),
+            return ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                Text(
+                  products.isEmpty
+                      ? 'ابتدا کالا یا خدمت فعال ثبت کن.'
+                      : 'برای این شعبه انبار فعال وجود ندارد.',
+                ),
+                const SizedBox(height: 18),
+                _SalesHistoryList(sales: snapshot.data!.sales),
+              ],
             );
           }
           return _SaleForm(
@@ -112,6 +136,7 @@ class _SalesScreenState extends State<SalesScreen> {
             products: products,
             warehouses: warehouses,
             customers: snapshot.data!.customers,
+            sales: snapshot.data!.sales,
           );
         },
       ),
@@ -144,6 +169,7 @@ class _SaleForm extends StatefulWidget {
     required this.products,
     required this.warehouses,
     required this.customers,
+    required this.sales,
   });
 
   final BusinessMembership membership;
@@ -152,6 +178,7 @@ class _SaleForm extends StatefulWidget {
   final List<InventoryProduct> products;
   final List<InventoryWarehouse> warehouses;
   final List<CustomerRecord> customers;
+  final List<SaleRecord> sales;
 
   @override
   State<_SaleForm> createState() => _SaleFormState();
@@ -274,6 +301,8 @@ class _SaleFormState extends State<_SaleForm> {
             child: Text('شعبه: ${widget.branch.name}'),
           ),
         ),
+        const SizedBox(height: 12),
+        _SalesHistoryList(sales: widget.sales),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
           initialValue: _customerId,
@@ -441,6 +470,53 @@ class _TotalRow extends StatelessWidget {
           Text('${value.toStringAsFixed(0)} تومان', style: style),
         ],
       ),
+    );
+  }
+}
+
+
+class _SalesHistoryList extends StatelessWidget {
+  const _SalesHistoryList({required this.sales});
+
+  final List<SaleRecord> sales;
+
+  @override
+  Widget build(BuildContext context) {
+    final recent = sales.take(5).toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('آخرین فروش‌های این شعبه',
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (recent.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('هنوز فروشی برای این شعبه ثبت نشده است.'),
+            ),
+          ),
+        ...recent.map((sale) {
+          final status = switch (sale.status) {
+            'confirmed' => 'تأییدشده',
+            'cancelled' => 'لغوشده',
+            _ => 'پیش‌نویس',
+          };
+          final date = sale.createdAt.toLocal().toString();
+          return Card(
+            child: ListTile(
+              title: Text(sale.saleNumber),
+              subtitle: Text(
+                '${sale.customerName ?? 'مشتری ثبت‌نشده'} • ${date.substring(0, 16)} • $status',
+              ),
+              trailing: Text(
+                '${sale.grandTotal.toStringAsFixed(0)} تومان',
+                textAlign: TextAlign.end,
+              ),
+            ),
+          );
+        }),
+      ],
     );
   }
 }
