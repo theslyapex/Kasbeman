@@ -68,6 +68,14 @@ export default async function BusinessAccountingPage({
   const missingSchema = [accountsResult, entriesResult].some((result) =>
     result.error?.code === "42P01" || result.error?.code === "PGRST205"
   );
+  const trialBalanceResult = canRead
+    ? await supabase.rpc("get_accounting_trial_balance", {
+        p_business_id: businessId,
+        p_date_from: null,
+        p_date_to: null,
+      })
+    : { data: [] as { account_id: string; account_code: string; account_name: string; account_type: string; normal_balance: string; debit_total: string | number; credit_total: string | number; balance_debit: string | number; balance_credit: string | number }[], error: null };
+
   const entryIds = (entriesResult.data ?? []).map((entry) => entry.id);
   const linesResult = canRead && entryIds.length
     ? await supabase.from("accounting_journal_lines")
@@ -77,7 +85,7 @@ export default async function BusinessAccountingPage({
         .order("line_number")
     : { data: [] as { id: string; journal_entry_id: string; line_number: number; account_id: string; description: string | null; debit: number; credit: number }[], error: null };
 
-  const unexpected = [accountsResult, entriesResult, linesResult].find((result) =>
+  const unexpected = [accountsResult, entriesResult, linesResult, trialBalanceResult].find((result) =>
     result.error && result.error.code !== "42P01" && result.error.code !== "PGRST205"
   );
   if (unexpected) throw new Error("دریافت اطلاعات دفتر حسابداری انجام نشد.");
@@ -100,6 +108,7 @@ export default async function BusinessAccountingPage({
       accounts={accountsResult.data ?? []}
       entries={entriesResult.data ?? []}
       lines={linesResult.data ?? []}
+      trialBalance={trialBalanceResult.data ?? []}
       canRead={canRead && !missingSchema}
       canManage={canManage && !missingSchema}
       canPost={canPost && !missingSchema}
