@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createStockMovementAction, createWarehouseAction, setWarehouseActiveAction, type StockMovementResult } from "@/app/actions/inventory";
 
 type Branch = { id: string; name: string };
-type Warehouse = { id: string; branch_id: string; name: string; code: string };
+type Warehouse = { id: string; branch_id: string; name: string; code: string; is_default: boolean; status: "active" | "inactive" | "archived" };
 type Product = { id: string; name: string; sku: string | null; unit_name: string };
 type Balance = { warehouse_id: string; product_id: string; quantity_on_hand: number };
 type Movement = { id: string; movement_type: "in" | "out" | "transfer"; quantity: number; note: string | null; created_at: string; product_id: string; from_warehouse_id: string | null; to_warehouse_id: string | null };
@@ -27,7 +27,7 @@ export function InventoryPanel(props: {
   const [toWarehouseId, setToWarehouseId] = useState("");
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<StockMovementResult>({});
-  const warehouseOptions = (id: string) => props.warehouses.filter(w => w.branch_id === id);
+  const warehouseOptions = (id: string) => props.warehouses.filter(w => w.branch_id === id && w.status === "active");
   const visibleBalances = useMemo(() => props.balances.filter(b => {
     const product = props.products.find(p => p.id === b.product_id);
     const warehouse = props.warehouses.find(w => w.id === b.warehouse_id);
