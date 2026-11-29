@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { searchBusinessAction, type GlobalSearchItem } from "@/app/actions/global-search";
 
 const labels: Record<GlobalSearchItem["type"], string> = {
@@ -49,11 +50,11 @@ export function GlobalSearchPanel({ businessId }: { businessId: string }) {
           {items.length ? (
             <div className="global-search-list">
               {items.map(item => (
-                <a className="global-search-result" href={item.href} key={`${item.type}-${item.id}`}>
+                <Link className="global-search-result" href={item.href} key={`${item.type}-${item.id}`}>
                   <span className="global-search-type">{labels[item.type]}</span>
                   <span className="global-search-copy"><strong>{item.title}</strong><small>{item.detail}</small></span>
                   <span aria-hidden="true">←</span>
-                </a>
+                </Link>
               ))}
             </div>
           ) : <p className="form-message">نتیجه‌ای برای این عبارت پیدا نشد یا در محدوده مجوزهای شما نیست.</p>}
