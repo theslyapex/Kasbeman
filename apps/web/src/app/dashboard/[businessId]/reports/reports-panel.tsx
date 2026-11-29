@@ -1,0 +1,137 @@
+"use client";
+
+type Sale = { id:string; sale_number:string; branch_id:string; warehouse_id:string; status:string; subtotal:number; discount_total:number; tax_total:number; grand_total:number; created_at:string };
+type Item = { sale_id:string; product_name_snapshot:string; quantity:number; line_total:number };
+type Receipt = { id:string; sale_id:string; amount:number; received_at:string };
+type Reversal = { receipt_id:string; amount:number; reversed_at:string };
+type Branch = { id:string; name:string };
+type Warehouse = { id:string; name:string; branch_id:string };
+type Movement = { movement_type:string; quantity:number; from_branch_id:string|null; from_warehouse_id:string|null; to_branch_id:string|null; to_warehouse_id:string|null; created_at:string };
+
+export function ReportsPanel(props: {
+  businessId:string; from:string; to:string; rangeValid:boolean;
+  canSales:boolean; canFinance:boolean; canInventory:boolean; canExport:boolean;
+  sales:Sale[]; items:Item[]; receipts:Receipt[]; reversals:Reversal[];
+  branches:Branch[]; warehouses:Warehouse[]; movements:Movement[];
+}) {
+  const fmt = (n:number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(n);
+  const money = (n:number) => fmt(n) + " ریال";
+  const confirmed = props.sales.filter(s => s.status === "confirmed");
+  const drafts = props.sales.filter(s => s.status === "draft");
+  const cancelled = props.sales.filter(s => s.status === "cancelled");
+  const grossSales = confirmed.reduce((sum,s) => sum + Number(s.grand_total),0);
+  const discounts = confirmed.reduce((sum,s) => sum + Number(s.discount_total),0);
+  const netReceived = props.receipts.reduce((sum,r) => sum + Number(r.amount),0) -
+    props.reversals.reduce((sum,r) => sum + Number(r.amount),0);
+  const reversedIds = new Set(props.reversals.map(r => r.receipt_id));
+  const outstandingReceiptCount = props.receipts.filter(r => reversedIds.has(r.id)).length;
+  const branchName = new Map(props.branches.map(b => [b.id,b.name]));
+  const warehouseName = new Map(props.warehouses.map(w => [w.id,w.name]));
+  const saleById = new Map(props.sales.map(s => [s.id,s]));
+  const daily = new Map<string,{count:number;total:number}>();
+  for (const sale of confirmed) {
+    const day = sale.created_at.slice(0,10);
+    const row = daily.get(day) ?? {count:0,total:0};
+    row.count += 1; row.total += Number(sale.grand_total); daily.set(day,row);
+  }
+  const products = new Map<string,{quantity:number;total:number}>();
+  for (const item of props.items) {
+    const row = products.get(item.product_name_snapshot) ?? {quantity:0,total:0};
+    row.quantity += Number(item.quantity); row.total += Number(item.line_total);
+    products.set(item.product_name_snapshot,row);
+  }
+  const topProducts = [...products.entries()].map(([name,value])=>({name,...value})).sort((a,b)=>b.total-a.total).slice(0,10);
+  const branchSales = new Map<string,{count:number;total:number}>();
+  for (const sale of confirmed) {
+    const row = branchSales.get(sale.branch_id) ?? {count:0,total:0};
+    row.count++; row.total += Number(sale.grand_total); branchSales.set(sale.branch_id,row);
+  }
+  const warehouseSales = new Map<string,{count:number;total:number}>();
+  for (const sale of confirmed) {
+    const row = warehouseSales.get(sale.warehouse_id) ?? {count:0,total:0};
+    row.count++; row.total += Number(sale.grand_total); warehouseSales.set(sale.warehouse_id,row);
+  }
+  const movementSummary = {
+    in: props.movements.filter(m=>m.movement_type==="in").reduce((n,m)=>n+Number(m.quantity),0),
+    out: props.movements.filter(m=>m.movement_type==="out").reduce((n,m)=>n+Number(m.quantity),0),
+    transfer: props.movements.filter(m=>m.movement_type==="transfer").reduce((n,m)=>n+Number(m.quantity),0),
+  };
+  function csvCell(value:unknown) {
+    let text = String(value ?? "");
+    if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"','""') + '"';
+  }
+  function exportCsv() {
+    const rows:string[][] = [["بخش","عنوان","مقدار","واحد"]];
+    if (props.canSales) {
+      rows.push(["فروش","تعداد فاکتور تاییدشده",String(confirmed.length),"فاکتور"]);
+      rows.push(["فروش","مبلغ فروش تاییدشده",String(grossSales),"ریال"]);
+      rows.push(["فروش","تخفیف",String(discounts),"ریال"]);
+      for (const [day,value] of [...daily.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) rows.push(["فروش روزانه",day,String(value.total),"ریال"]);
+      for (const item of topProducts) rows.push(["کالای پرفروش",item.name,String(item.quantity),"تعداد"]);
+      for (const [id,value] of branchSales) rows.push(["عملکرد شعبه",branchName.get(id) ?? "شعبه",String(value.total),"ریال"]);
+      for (const [id,value] of warehouseSales) rows.push(["عملکرد انبار",warehouseName.get(id) ?? "انبار",String(value.total),"ریال"]);
+    }
+    if (props.canFinance) rows.push(["مالی","دریافتی خالص بازه",String(netReceived),"ریال"]);
+    if (props.canInventory) {
+      rows.push(["انبار","ورودی",String(movementSummary.in),"واحد کالا"]);
+      rows.push(["انبار","خروجی",String(movementSummary.out),"واحد کالا"]);
+      rows.push(["انبار","انتقال",String(movementSummary.transfer),"واحد کالا"]);
+    }
+    const content = "\\uFEFF" + rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([content],{type:"text/csv;charset=utf-8"}));
+    const a = document.createElement("a"); a.href=url; a.download=`kasbeman-reports-${props.from}-${props.to}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+  return <div className="reports-workspace">
+    <form className="reports-filter" method="get">
+      <label className="field"><span>از تاریخ</span><input type="date" name="from" defaultValue={props.from} /></label>
+      <label className="field"><span>تا تاریخ</span><input type="date" name="to" defaultValue={props.to} /></label>
+      <button className="form-submit compact-submit" type="submit">اعمال بازه</button>
+      {props.canExport ? <button className="signout-button" type="button" onClick={exportCsv}>خروجی CSV</button> : null}
+    </form>
+    {!props.rangeValid ? <p className="form-message error">تاریخ شروع باید قبل از تاریخ پایان باشد.</p> : null}
+    <p className="reports-period">بازه گزارش: {props.from} تا {props.to} · خروجی فعلی CSV با کدگذاری UTF-8 است، نه فایل Excel واقعی.</p>
+    {props.canSales ? <>
+      <section className="overview-stats reports-stats">
+        <article className="overview-stat"><span>فروش تأییدشده</span><strong>{money(grossSales)}</strong><small>{fmt(confirmed.length)} فاکتور</small></article>
+        <article className="overview-stat"><span>پیش‌نویس‌ها</span><strong>{fmt(drafts.length)}</strong><small>فاکتور تأییدنشده</small></article>
+        <article className="overview-stat"><span>تخفیف فروش</span><strong>{money(discounts)}</strong><small>روی فاکتورهای تأییدشده</small></article>
+        <article className="overview-stat"><span>لغوشده</span><strong>{fmt(cancelled.length)}</strong><small>فاکتور لغوشده</small></article>
+      </section>
+      <section className="team-card reports-card">
+        <div className="customer-list-heading"><div><h2>فروش روزانه</h2><p>بر اساس تاریخ ثبت فاکتورهای تأییدشده</p></div></div>
+        <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>روز</th><th>تعداد</th><th>مبلغ فروش</th></tr></thead><tbody>
+          {[...daily.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([day,value])=><tr key={day}><td>{day}</td><td>{fmt(value.count)}</td><td>{money(value.total)}</td></tr>)}
+          {!daily.size ? <tr><td colSpan={3}>در این بازه فروش تأییدشده‌ای ثبت نشده است.</td></tr> : null}
+        </tbody></table></div>
+      </section>
+      <section className="reports-grid">
+        <div className="team-card reports-card"><h2>کالاها و خدمات پرفروش</h2><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>قلم</th><th>تعداد</th><th>مبلغ</th></tr></thead><tbody>
+          {topProducts.map(p=><tr key={p.name}><td>{p.name}</td><td>{fmt(p.quantity)}</td><td>{money(p.total)}</td></tr>)}
+          {!topProducts.length ? <tr><td colSpan={3}>داده‌ای موجود نیست.</td></tr> : null}
+        </tbody></table></div></div>
+        <div className="team-card reports-card"><h2>عملکرد شعب</h2><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>شعبه</th><th>فاکتور</th><th>فروش</th></tr></thead><tbody>
+          {[...branchSales.entries()].map(([id,v])=><tr key={id}><td>{branchName.get(id) ?? "شعبه"}</td><td>{fmt(v.count)}</td><td>{money(v.total)}</td></tr>)}
+          {!branchSales.size ? <tr><td colSpan={3}>داده‌ای موجود نیست.</td></tr> : null}
+        </tbody></table></div></div>
+      </section>
+      <section className="team-card reports-card"><h2>عملکرد انبار بر اساس فاکتور فروش</h2><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>انبار</th><th>فاکتور</th><th>فروش</th></tr></thead><tbody>
+        {[...warehouseSales.entries()].map(([id,v])=><tr key={id}><td>{warehouseName.get(id) ?? "انبار"}</td><td>{fmt(v.count)}</td><td>{money(v.total)}</td></tr>)}
+        {!warehouseSales.size ? <tr><td colSpan={3}>داده‌ای موجود نیست.</td></tr> : null}
+      </tbody></table></div></section>
+    </> : <p className="form-message">مجوز مشاهده فاکتورها را ندارید؛ بخش فروش نمایش داده نمی‌شود.</p>}
+    {props.canFinance ? <section className="overview-stats reports-stats">
+      <article className="overview-stat"><span>دریافتی خالص</span><strong>{money(netReceived)}</strong><small>دریافت‌ها منهای برگشت‌ها در بازه</small></article>
+      <article className="overview-stat"><span>دریافت‌های ثبت‌شده</span><strong>{fmt(props.receipts.length)}</strong><small>تعداد تراکنش‌ها</small></article>
+      <article className="overview-stat"><span>برگشت دریافت</span><strong>{money(props.reversals.reduce((n,r)=>n+Number(r.amount),0))}</strong><small>{fmt(outstandingReceiptCount)} رسید برگشت‌خورده</small></article>
+    </section> : <p className="form-message">مجوز مشاهده اطلاعات مالی را ندارید؛ ارقام دریافت‌ها پنهان هستند.</p>}
+    {props.canInventory ? <section className="overview-stats reports-stats">
+      <article className="overview-stat"><span>ورودی انبار</span><strong>{fmt(movementSummary.in)}</strong><small>مجموع تعداد کالا</small></article>
+      <article className="overview-stat"><span>خروجی انبار</span><strong>{fmt(movementSummary.out)}</strong><small>مجموع تعداد کالا</small></article>
+      <article className="overview-stat"><span>انتقال بین انبارها</span><strong>{fmt(movementSummary.transfer)}</strong><small>مجموع تعداد کالا</small></article>
+      <article className="overview-stat"><span>تعداد گردش‌ها</span><strong>{fmt(props.movements.length)}</strong><small>در بازه انتخابی</small></article>
+    </section> : <p className="form-message">مجوز مشاهده موجودی را ندارید؛ گزارش گردش انبار پنهان است.</p>}
+    <p className="reports-note">سود ناخالص تاریخی در این نسخه محاسبه نمی‌شود؛ ساختار فعلی بهای تمام‌شده را هنگام فروش به‌صورت snapshot ذخیره نمی‌کند و استفاده از قیمت خرید امروز برای فروش گذشته می‌تواند نتیجه گمراه‌کننده بدهد.</p>
+  </div>;
+}
