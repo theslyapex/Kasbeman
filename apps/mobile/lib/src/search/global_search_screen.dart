@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../inventory/customers_screen.dart';
 import '../inventory/inventory_repository.dart';
 import '../inventory/inventory_screen.dart';
-import '../inventory/sales_screen.dart';
 import '../tickets/tickets_screen.dart';
 import '../workspace/workspace_repository.dart';
 
@@ -154,6 +153,22 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
 
   void _openResult(_GlobalSearchResult result) {
+    if (result.type == 'فاکتور') {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('فاکتور ${result.title}'),
+          content: Text(result.detail),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('بستن'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     Widget destination;
     switch (result.type) {
       case 'مشتری':
@@ -167,14 +182,6 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         destination = TicketsScreen(
           membership: widget.membership,
           branchId: widget.branch.id,
-          permissions: widget.permissions,
-        );
-        break;
-      case 'فاکتور':
-        destination = SalesScreen(
-          membership: widget.membership,
-          branch: widget.branch,
-          repository: _repository,
           permissions: widget.permissions,
         );
         break;
