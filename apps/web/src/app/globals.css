@@ -742,3 +742,6 @@ h1 span {
 .notification-read-label { color:var(--muted); font-size:11px; }
 .notification-empty { padding:28px; text-align:center; color:var(--muted); }
 @media(max-width:640px) { .notification-card { align-items:stretch; flex-direction:column; } .notification-actions { justify-content:flex-start; } .notification-card-main { align-items:flex-start; } }
+
+.notification-indicator-link { display:inline-flex; align-items:center; gap:7px; }
+.notification-unread-badge { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:rgba(0,216,232,.16); color:var(--cyan); font-size:10px; font-weight:800; line-height:1; }
