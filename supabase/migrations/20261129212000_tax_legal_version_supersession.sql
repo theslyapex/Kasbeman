@@ -118,6 +118,7 @@ set search_path = ''
 as $tax_admin_create_version_v2$
 declare
   v_id uuid;
+  v_latest_published_version_id uuid;
 begin
   if not private.is_platform_tax_admin() then
     raise exception 'Platform tax administrator access required' using errcode='42501';
@@ -134,6 +135,15 @@ begin
       and s.is_primary_source and s.trust_level='official'
   ) then
     raise exception 'Version must cite an active official primary source' using errcode='23514';
+  end if;
+  select v.id into v_latest_published_version_id
+  from public.tax_legal_versions v
+  where v.document_id=p_document_id and v.published_at is not null
+  order by v.valid_from desc,v.version_number desc
+  limit 1;
+  if v_latest_published_version_id is not null
+     and p_supersedes_version_id is distinct from v_latest_published_version_id then
+    raise exception 'A replacement version must explicitly supersede the latest published version' using errcode='23514';
   end if;
   insert into public.tax_legal_versions
     (document_id,version_number,valid_from,valid_until,source_id,source_url,
