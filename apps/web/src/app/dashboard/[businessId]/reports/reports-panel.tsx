@@ -73,7 +73,7 @@ export function ReportsPanel(props: {
       for (const [id,value] of branchSales) rows.push(["عملکرد شعبه",branchName.get(id) ?? "شعبه",String(value.total),"ریال"]);
       for (const [id,value] of warehouseSales) rows.push(["عملکرد انبار",warehouseName.get(id) ?? "انبار",String(value.total),"ریال"]);
     }
-    if (props.canFinance) rows.push(["مالی","دریافتی خالص بازه",String(netReceived),"ریال"]);
+    if (props.canFinance) { rows.push(["مالی","دریافتی خالص بازه",String(netReceived),"ریال"]); rows.push(["مالی","مانده مطالبات",String(outstandingBalance),"ریال"]); }
     if (props.canInventory) {
       rows.push(["انبار","ورودی",String(movementSummary.in),"واحد کالا"]);
       rows.push(["انبار","خروجی",String(movementSummary.out),"واحد کالا"]);
