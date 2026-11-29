@@ -34,6 +34,27 @@ export function ReportsPanel(props: {
   const grossMarginPercent = costCoverageComplete && grossSales > 0
     ? (grossProfit / (grossSales - confirmed.reduce((sum,s) => sum + Number(s.tax_total),0))) * 100
     : null;
+  const saleById = new Map(confirmed.map(sale => [sale.id,sale]));
+  const branchProfit = new Map<string,{cost:number;profit:number;revenue:number;count:number}>();
+  const warehouseProfit = new Map<string,{cost:number;profit:number;revenue:number;count:number}>();
+  const monthlyProfit = new Map<string,{cost:number;profit:number;revenue:number}>();
+  for (const item of costedItems) {
+    const sale = saleById.get(item.sale_id);
+    if (!sale) continue;
+    const cost = Number(item.quantity) * (costByItem.get(item.id) ?? 0);
+    const revenue = Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount);
+    const profit = revenue - cost;
+    const month = sale.created_at.slice(0,7);
+    const monthRow = monthlyProfit.get(month) ?? {cost:0,profit:0,revenue:0};
+    monthRow.cost += cost; monthRow.profit += profit; monthRow.revenue += revenue;
+    monthlyProfit.set(month,monthRow);
+    const branchRow = branchProfit.get(sale.branch_id) ?? {cost:0,profit:0,revenue:0,count:0};
+    branchRow.cost += cost; branchRow.profit += profit; branchRow.revenue += revenue; branchRow.count++;
+    branchProfit.set(sale.branch_id,branchRow);
+    const warehouseRow = warehouseProfit.get(sale.warehouse_id) ?? {cost:0,profit:0,revenue:0,count:0};
+    warehouseRow.cost += cost; warehouseRow.profit += profit; warehouseRow.revenue += revenue; warehouseRow.count++;
+    warehouseProfit.set(sale.warehouse_id,warehouseRow);
+  }
   const productProfit = new Map<string,{cost:number;profit:number;revenue:number}>();
   for (const item of costedItems) {
     const cost = Number(item.quantity) * (costByItem.get(item.id) ?? 0);
@@ -99,6 +120,9 @@ export function ReportsPanel(props: {
       rows.push(["سود و زیان","سود ناخالص",String(grossProfit),"ریال"]);
       rows.push(["سود و زیان","حاشیه سود ناخالص",String(grossMarginPercent ?? 0),"درصد"]);
       for (const [name,value] of productProfit) rows.push(["سود کالا",name,String(value.profit),"ریال"]);
+      for (const [id,value] of branchProfit) rows.push(["سود شعبه",branchName.get(id) ?? "شعبه",String(value.profit),"ریال"]);
+      for (const [id,value] of warehouseProfit) rows.push(["سود انبار",warehouseName.get(id) ?? "انبار",String(value.profit),"ریال"]);
+      for (const [month,value] of monthlyProfit) rows.push(["سود ماهانه",month,String(value.profit),"ریال"]);
     }
     if (props.canInventory) {
       rows.push(["انبار","ورودی",String(movementSummary.in),"واحد کالا"]);
@@ -156,6 +180,20 @@ export function ReportsPanel(props: {
           <article className="overview-stat"><span>سود ناخالص</span><strong>{money(grossProfit)}</strong><small>فروش بدون مالیات منهای بهای تمام‌شده</small></article>
           <article className="overview-stat"><span>حاشیه سود ناخالص</span><strong>{fmt(grossMarginPercent ?? 0)}٪</strong><small>نسبت سود به فروش بدون مالیات</small></article>
         </div>
+        <div className="reports-grid">
+          <div className="team-card reports-card"><h3>سود ناخالص شعب</h3><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>شعبه</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
+            {[...branchProfit.entries()].sort((a,b)=>b[1].profit-a[1].profit).map(([id,value])=><tr key={id}><td>{branchName.get(id) ?? "شعبه"}</td><td>{money(value.cost)}</td><td>{money(value.profit)}</td></tr>)}
+            {!branchProfit.size ? <tr><td colSpan={3}>داده دارای بهای تمام‌شده موجود نیست.</td></tr> : null}
+          </tbody></table></div></div>
+          <div className="team-card reports-card"><h3>سود ناخالص انبارها</h3><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>انبار</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
+            {[...warehouseProfit.entries()].sort((a,b)=>b[1].profit-a[1].profit).map(([id,value])=><tr key={id}><td>{warehouseName.get(id) ?? "انبار"}</td><td>{money(value.cost)}</td><td>{money(value.profit)}</td></tr>)}
+            {!warehouseProfit.size ? <tr><td colSpan={3}>داده دارای بهای تمام‌شده موجود نیست.</td></tr> : null}
+          </tbody></table></div></div>
+        </div>
+        <div className="team-card reports-card"><h3>روند سود ماهانه</h3><div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>ماه</th><th>درآمد بدون مالیات</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
+          {[...monthlyProfit.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,value])=><tr key={month}><td>{month}</td><td>{money(value.revenue)}</td><td>{money(value.cost)}</td><td>{money(value.profit)}</td></tr>)}
+          {!monthlyProfit.size ? <tr><td colSpan={4}>داده‌ای موجود نیست.</td></tr> : null}
+        </tbody></table></div></div>
         <div className="reports-table-wrap"><table className="reports-table"><thead><tr><th>کالا / خدمت</th><th>بهای تمام‌شده</th><th>سود ناخالص</th></tr></thead><tbody>
           {[...productProfit.entries()].sort((a,b)=>b[1].profit-a[1].profit).map(([name,value])=><tr key={name}><td>{name}</td><td>{money(value.cost)}</td><td>{money(value.profit)}</td></tr>)}
         </tbody></table></div>
