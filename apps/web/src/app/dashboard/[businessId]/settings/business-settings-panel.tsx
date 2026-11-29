@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { updateBusinessSettingsAction } from "@/app/actions/business-settings";
 
 export function BusinessSettingsPanel(props: {
@@ -10,7 +9,6 @@ export function BusinessSettingsPanel(props: {
   slug: string;
   canManage: boolean;
 }) {
-  const router = useRouter();
   const [busy, startTransition] = useTransition();
   const [result, setResult] = useState<{ error?: string; notice?: string }>({});
 
@@ -24,7 +22,6 @@ export function BusinessSettingsPanel(props: {
         slug: String(data.get("slug") ?? ""),
       });
       setResult(response);
-      if (response.notice) router.refresh();
     });
   }
 
