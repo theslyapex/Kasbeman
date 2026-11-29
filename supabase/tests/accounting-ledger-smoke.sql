@@ -45,14 +45,14 @@ WHERE business_id = :'business_id'::uuid AND account_code = '3010' \gset
 
 SELECT set_config('kasbeman.accounting_business_id', :'business_id', false);
 
-DO $
+DO $accounting_test$
 BEGIN
   IF (SELECT count(*) FROM public.accounting_accounts
       WHERE business_id = current_setting('kasbeman.accounting_business_id')::uuid) <> 12 THEN
     RAISE EXCEPTION 'Default chart of accounts was not seeded with all expected accounts';
   END IF;
 END
-$;
+$accounting_test$;
 
 SELECT public.create_accounting_journal_draft(
   :'business_id'::uuid,
