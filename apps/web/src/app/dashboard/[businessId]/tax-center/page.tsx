@@ -79,7 +79,7 @@ export default async function TaxCenterPage({
   const documentsResult = await supabase
     .from("tax_legal_documents")
     .select("id,document_type,title,issuing_authority,document_number,canonical_identifier,adopted_at,published_at,source_id")
-    .in("lifecycle_status", ["published", "repealed", "archived"])
+    .eq("lifecycle_status", "published")
     .order("title")
     .limit(250);
 
@@ -177,7 +177,7 @@ export default async function TaxCenterPage({
             maxLength={80}
             placeholder="مثلاً ماده ۱۶۹، اعتبار مالیاتی، صورتحساب الکترونیکی"
           />
-          <button className="primary-button" type="submit">جست‌وجو</button>
+          <button className="tax-search-button" type="submit">جست‌وجو</button>
           {query ? <Link className="back-link" href={`/dashboard/${businessId}/tax-center`}>پاک‌کردن جست‌وجو</Link> : null}
         </form>
       </section>
