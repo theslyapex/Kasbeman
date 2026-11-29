@@ -820,3 +820,10 @@ h1 span {
 .accounting-draft { color:#d97706; }
 @media(max-width:900px) { .accounting-line-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .accounting-remove-line { grid-column:1/-1; justify-self:start; } }
 @media(max-width:560px) { .accounting-line-row { grid-template-columns:1fr; } .accounting-remove-line { grid-column:auto; } .accounting-entry-line { grid-template-columns:1fr; gap:4px; } .accounting-entry-bottom { align-items:flex-start; flex-direction:column; } }
+
+
+.accounting-warning-panel { display:grid; gap:9px; padding:14px 16px; border:1px solid rgba(217,119,6,.35); border-radius:13px; background:rgba(217,119,6,.08); color:var(--text); }
+.accounting-warning-panel > strong { color:#b45309; font-size:13px; }
+.accounting-warning-panel ul { margin:0; padding-inline-start:20px; display:grid; gap:6px; color:var(--muted); font-size:12px; line-height:1.9; }
+.accounting-warning-ack { display:flex; align-items:flex-start; gap:9px; color:var(--text); font-size:12px; line-height:1.8; cursor:pointer; }
+.accounting-warning-ack input { margin-top:5px; accent-color:#b45309; }
