@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspaceNavigation } from "./workspace-navigation";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
