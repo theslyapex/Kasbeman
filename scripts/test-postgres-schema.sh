@@ -16,13 +16,15 @@ if [[ "${KASBEMAN_LOCAL_SUPABASE:-0}" != "1" ]]; then
     -f supabase/migrations/20261128124155_crm_customer_core.sql \
     -f supabase/migrations/20261128124535_ticketing_core.sql \
     -f supabase/migrations/20261128124834_sales_inventory_core.sql \
-    -f supabase/migrations/20261129150000_sale_cost_snapshot.sql
+    -f supabase/migrations/20261129150000_sale_cost_snapshot.sql \
+    -f supabase/migrations/20261129161000_notifications_center.sql
 fi
 
 psql -v ON_ERROR_STOP=1 \
   -f supabase/tests/sales-inventory-smoke.sql \
   -f supabase/tests/crm-customer-smoke.sql \
   -f supabase/tests/ticketing-smoke.sql \
+  -f supabase/tests/notifications-smoke.sql \
   -f supabase/tests/business-creation-rate-limit-smoke.sql \
   -f supabase/tests/membership-invitation-smoke.sql \
   -f supabase/tests/fk-index-smoke.sql

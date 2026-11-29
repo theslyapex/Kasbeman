@@ -1,0 +1,84 @@
+\set ON_ERROR_STOP on
+
+-- Notification ownership, read-state permissions and internal-note confidentiality.
+RESET ROLE;
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+
+DO $notification_owner_scope$
+DECLARE
+ v_business uuid := current_setting('kasbeman.test_business_id')::uuid;
+ v_count integer;
+BEGIN
+ SELECT count(*) INTO v_count FROM public.notifications
+ WHERE business_id=v_business AND user_id=auth.uid();
+ IF v_count < 1 THEN
+  RAISE EXCEPTION 'Ticket lifecycle events did not create owner notifications';
+ END IF;
+ IF EXISTS (SELECT 1 FROM public.notifications
+   WHERE business_id=v_business AND user_id='10000000-0000-4000-8000-000000000002') THEN
+  RAISE EXCEPTION 'A user can read another member notification';
+ END IF;
+ IF EXISTS (SELECT 1 FROM public.notifications
+   WHERE business_id=v_business AND body ILIKE '%یادداشت محرمانه تیم%') THEN
+  RAISE EXCEPTION 'Private comment content leaked into notification copy';
+ END IF;
+END
+$notification_owner_scope$;
+
+DO $notification_content_immutable$
+BEGIN
+ BEGIN
+  UPDATE public.notifications SET title='دستکاری اعلان'
+  WHERE user_id=auth.uid();
+  RAISE EXCEPTION 'API role modified immutable notification content';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END
+$notification_content_immutable$;
+
+UPDATE public.notifications SET read_at=now()
+WHERE business_id=current_setting('kasbeman.test_business_id')::uuid
+ AND user_id=auth.uid() AND read_at IS NULL;
+
+DO $notification_read_state$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.notifications
+   WHERE business_id=current_setting('kasbeman.test_business_id')::uuid
+    AND user_id=auth.uid() AND read_at IS NULL) THEN
+  RAISE EXCEPTION 'User could not mark their own notifications as read';
+ END IF;
+END
+$notification_read_state$;
+
+RESET ROLE;
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+
+DO $notification_member_scope$
+DECLARE
+ v_business uuid := current_setting('kasbeman.test_business_id')::uuid;
+ v_count integer;
+BEGIN
+ SELECT count(*) INTO v_count FROM public.notifications
+ WHERE business_id=v_business AND user_id=auth.uid();
+ IF v_count < 1 THEN
+  RAISE EXCEPTION 'Public ticket comment did not notify the assigned member';
+ END IF;
+ IF EXISTS (SELECT 1 FROM public.notifications
+   WHERE business_id=v_business AND user_id=auth.uid()
+    AND body ILIKE '%یادداشت محرمانه تیم%') THEN
+  RAISE EXCEPTION 'Internal note was exposed to a member without internal-read permission';
+ END IF;
+ IF EXISTS (SELECT 1 FROM public.notifications
+   WHERE business_id=v_business AND user_id='10000000-0000-4000-8000-000000000001') THEN
+  RAISE EXCEPTION 'Member can read the business owner notification rows';
+ END IF;
+END
+$notification_member_scope$;
+
+UPDATE public.notifications SET read_at=now()
+WHERE business_id=current_setting('kasbeman.test_business_id')::uuid
+ AND user_id=auth.uid() AND read_at IS NULL;
+
+SELECT 'Notification smoke tests passed: per-user RLS, immutable content, own read-state updates, and internal-note confidentiality.' AS result;
