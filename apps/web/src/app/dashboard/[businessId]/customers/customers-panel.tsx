@@ -20,6 +20,11 @@ type Customer = {
   status: "active" | "archived";
 };
 
+type CustomerSale = { id: string; customer_id: string | null; sale_number: string; status: string; grand_total: number; created_at: string };
+type CustomerBalance = { sale_id: string; customer_id: string; grand_total: number; total_received: number; balance_due: number };
+type CustomerReceipt = { id: string; sale_id: string; amount: number; payment_method: string; reference: string | null; received_at: string };
+type CustomerReversal = { receipt_id: string; amount: number; reason: string; reversed_at: string };
+
 type CustomerFormValues = {
   name: string;
   phone: string;
@@ -52,6 +57,12 @@ export function CustomersPanel(props: {
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
+  canReadInvoices: boolean;
+  canReadFinance: boolean;
+  sales: CustomerSale[];
+  balances: CustomerBalance[];
+  receipts: CustomerReceipt[];
+  reversals: CustomerReversal[];
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -60,6 +71,19 @@ export function CustomersPanel(props: {
   const [showArchived, setShowArchived] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  const salesByCustomer = useMemo(() => {
+    const grouped = new Map<string, CustomerSale[]>();
+    for (const sale of props.sales) if (sale.customer_id) grouped.set(sale.customer_id, [...(grouped.get(sale.customer_id) ?? []), sale]);
+    return grouped;
+  }, [props.sales]);
+  const balancesBySale = useMemo(() => new Map(props.balances.map(balance => [balance.sale_id, balance])), [props.balances]);
+  const receiptsBySale = useMemo(() => {
+    const grouped = new Map<string, CustomerReceipt[]>();
+    for (const receipt of props.receipts) grouped.set(receipt.sale_id, [...(grouped.get(receipt.sale_id) ?? []), receipt]);
+    return grouped;
+  }, [props.receipts]);
+  const reversalsByReceipt = useMemo(() => new Map(props.reversals.map(reversal => [reversal.receipt_id, reversal])), [props.reversals]);
 
   const visible = useMemo(() => props.customers.filter((customer) => {
     if (customer.status !== (showArchived ? "archived" : "active")) return false;
@@ -193,6 +217,42 @@ export function CustomersPanel(props: {
                     </div>
                     {customer.address ? <p className="customer-address">{customer.address}</p> : null}
                     {customer.notes ? <p className="customer-notes">{customer.notes}</p> : null}
+                    {props.canReadInvoices ? (() => {
+                      const customerSales = salesByCustomer.get(customer.id) ?? [];
+                      const customerBalances = customerSales.map(sale => balancesBySale.get(sale.id)).filter((item): item is CustomerBalance => Boolean(item));
+                      const totalSales = customerSales.reduce((sum, sale) => sum + Number(sale.grand_total), 0);
+                      const totalReceived = customerBalances.reduce((sum, balance) => sum + Number(balance.total_received), 0);
+                      const totalDue = customerBalances.reduce((sum, balance) => sum + Number(balance.balance_due), 0);
+                      return <details className="customer-ledger">
+                        <summary>گردش حساب و فاکتورها ({customerSales.length})</summary>
+                        {props.canReadFinance ? <div className="customer-ledger-totals">
+                          <span>مجموع فاکتورها <strong>{money(totalSales)}</strong></span>
+                          <span>دریافتی خالص <strong>{money(totalReceived)}</strong></span>
+                          <span>مانده بدهی <strong>{money(totalDue)}</strong></span>
+                        </div> : null}
+                        {customerSales.length ? <div className="customer-ledger-list">{customerSales.map(sale => {
+                          const balance = balancesBySale.get(sale.id);
+                          const receipts = receiptsBySale.get(sale.id) ?? [];
+                          return <article className="customer-ledger-invoice" key={sale.id}>
+                            <div><strong>فاکتور {sale.sale_number}</strong><small>{new Date(sale.created_at).toLocaleDateString("fa-IR")}</small></div>
+                            <div><span>مبلغ: {money(Number(sale.grand_total))}</span>
+                              {props.canReadFinance && balance ? <span>دریافتی: {money(Number(balance.total_received))} · مانده: {money(Number(balance.balance_due))}</span> : null}
+                            </div>
+                            {props.canReadFinance && receipts.length ? <details className="customer-ledger-receipts">
+                              <summary>دریافت‌ها ({receipts.length})</summary>
+                              {receipts.map(receipt => {
+                                const reversal = reversalsByReceipt.get(receipt.id);
+                                return <div key={receipt.id} className="customer-ledger-receipt">
+                                  <span>{money(Number(receipt.amount))} · {({cash:"نقدی",card:"کارت‌خوان",bank_transfer:"انتقال بانکی",cheque:"چک",other:"سایر"} as Record<string,string>)[receipt.payment_method] ?? receipt.payment_method}</span>
+                                  <small>{new Date(receipt.received_at).toLocaleDateString("fa-IR")}{receipt.reference ? " · " + receipt.reference : ""}</small>
+                                  {reversal ? <small className="text-danger">برگشت شده: {reversal.reason}</small> : null}
+                                </div>;
+                              })}
+                            </details> : null}
+                          </article>;
+                        })}</div> : <p className="team-muted">برای این مشتری فاکتور تأییدشده‌ای ثبت نشده است.</p>}
+                      </details>;
+                    })() : null}
                     <div className="customer-card-actions">
                       {props.canEdit ? <button type="button" className="secondary-action"
                         onClick={() => { setEditingId(customer.id); setResult({}); }}>ویرایش پرونده</button> : null}
@@ -220,6 +280,10 @@ export function CustomersPanel(props: {
       )}
     </div>
   );
+}
+
+function money(value: number) {
+  return new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(value) + " ریال";
 }
 
 function CustomerFields({ values }: { values: CustomerFormValues }) {
