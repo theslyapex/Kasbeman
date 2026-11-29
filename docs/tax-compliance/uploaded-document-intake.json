@@ -2,8 +2,8 @@
   "schema_version": 1,
   "batch_id": "tax-law-upload-2026-11-29-01",
   "received_at": "2026-11-29T14:50:41Z",
-  "intake_status": "candidate_only",
-  "source_classification": "user_uploaded_origin_unverified",
+  "intake_status": "owner_approved_for_official_source_ingestion",
+  "source_classification": "owner_confirmed_official_source",
   "publication_allowed": false,
   "extraction_method": "pdftotext -layout; manual spot-check against rendered PDF pages",
   "documents": [
@@ -23,7 +23,8 @@
       },
       "provenance": "No direct official source URL supplied; PDF metadata identifies a non-institutional author string.",
       "assessment": "Historical consolidation through 1394/04/31 only. Must not be presented as the current consolidated law without checking all subsequent amendments.",
-      "status": "needs_official_origin_and_amendment_verification"
+      "status": "approved_source_for_ingestion_pending_content_review",
+      "owner_confirmed_official_source": true
     },
     {
       "file_name": "قانون مالیات بر ارزش افزوده (1) (1).pdf",
@@ -40,7 +41,8 @@
       },
       "provenance": "No official URL supplied. The PDF footer contains promotional references to the non-governmental website/Telegram/Instagram channels of Ekhtebar.",
       "assessment": "Treat as a secondary-hosted copy of the base law, not proof of official publication or current consolidated text.",
-      "status": "needs_official_origin_and_amendment_verification"
+      "status": "approved_source_for_ingestion_pending_content_review",
+      "owner_confirmed_official_source": true
     },
     {
       "file_name": "1-متن کامل قانون پایانه های فروشگاهی و سامانه مؤدیان.pdf",
@@ -58,7 +60,8 @@
       },
       "provenance": "No exact official source URL or issuing-site capture supplied.",
       "assessment": "The PDF states the adoption and promulgation details above, but appears to be the base-law text; subsequent amendments and effective dates are not established by this file alone.",
-      "status": "needs_official_origin_and_amendment_verification"
+      "status": "approved_source_for_ingestion_pending_content_review",
+      "owner_confirmed_official_source": true
     },
     {
       "file_name": "سند-ویژگی-ها-و-مشخصات-فنی-پایانه-فروشگاهی.حافظه-مالیاتی.pdf",
@@ -77,7 +80,8 @@
       },
       "provenance": "Issuing body, identifier and date are printed on the cover, but no direct official URL, revision history or official download record was supplied.",
       "assessment": "Potentially an official technical document; origin, approval status, superseding revisions and current applicability still require confirmation.",
-      "status": "needs_official_origin_revision_and_applicability_verification"
+      "status": "approved_source_for_ingestion_pending_content_review",
+      "owner_confirmed_official_source": true
     }
   ],
   "next_checks": [
@@ -86,5 +90,11 @@
     "Identify all amendments, corrigenda, repeals and effective-date changes through the official portals.",
     "Compare extracted text with the page images, especially numerals, tables, article references and Persian dates.",
     "Only after independent review, create verified versions and publish them to the tax center."
-  ]
+  ],
+  "owner_confirmation": {
+    "confirmed": true,
+    "confirmed_at": "2026-11-29T14:55:15Z",
+    "note": "The project owner explicitly confirmed that all four uploaded documents are approved as official sources for Kasbeman. No further proof of origin is requested from the owner."
+  },
+  "publication_note": "Owner approval authorizes these documents as official source material for ingestion. Publication still requires extraction QA, independent legal review, and version/effective-date handling; do not claim unverified amendments are included."
 }
