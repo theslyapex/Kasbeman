@@ -4,6 +4,7 @@ type Sale = { id:string; sale_number:string; branch_id:string; warehouse_id:stri
 type Item = { sale_id:string; product_name_snapshot:string; quantity:number; line_total:number };
 type Receipt = { id:string; sale_id:string; amount:number; received_at:string };
 type Reversal = { receipt_id:string; amount:number; reversed_at:string };
+type Balance = { sale_id:string; balance_due:number };
 type Branch = { id:string; name:string };
 type Warehouse = { id:string; name:string; branch_id:string };
 type Movement = { movement_type:string; quantity:number; from_branch_id:string|null; from_warehouse_id:string|null; to_branch_id:string|null; to_warehouse_id:string|null; created_at:string };
@@ -11,7 +12,7 @@ type Movement = { movement_type:string; quantity:number; from_branch_id:string|n
 export function ReportsPanel(props: {
   businessId:string; from:string; to:string; rangeValid:boolean;
   canSales:boolean; canFinance:boolean; canInventory:boolean; canExport:boolean;
-  sales:Sale[]; items:Item[]; receipts:Receipt[]; reversals:Reversal[];
+  sales:Sale[]; items:Item[]; receipts:Receipt[]; reversals:Reversal[]; balances:Balance[];
   branches:Branch[]; warehouses:Warehouse[]; movements:Movement[];
 }) {
   const fmt = (n:number) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(n);
@@ -24,10 +25,10 @@ export function ReportsPanel(props: {
   const netReceived = props.receipts.reduce((sum,r) => sum + Number(r.amount),0) -
     props.reversals.reduce((sum,r) => sum + Number(r.amount),0);
   const reversedIds = new Set(props.reversals.map(r => r.receipt_id));
-  const outstandingReceiptCount = props.receipts.filter(r => reversedIds.has(r.id)).length;
+  const reversedReceiptCount = reversedIds.size;
+  const outstandingBalance = props.balances.reduce((sum,b) => sum + Number(b.balance_due),0);
   const branchName = new Map(props.branches.map(b => [b.id,b.name]));
   const warehouseName = new Map(props.warehouses.map(w => [w.id,w.name]));
-  const saleById = new Map(props.sales.map(s => [s.id,s]));
   const daily = new Map<string,{count:number;total:number}>();
   for (const sale of confirmed) {
     const day = sale.created_at.slice(0,10);
@@ -124,7 +125,8 @@ export function ReportsPanel(props: {
     {props.canFinance ? <section className="overview-stats reports-stats">
       <article className="overview-stat"><span>دریافتی خالص</span><strong>{money(netReceived)}</strong><small>دریافت‌ها منهای برگشت‌ها در بازه</small></article>
       <article className="overview-stat"><span>دریافت‌های ثبت‌شده</span><strong>{fmt(props.receipts.length)}</strong><small>تعداد تراکنش‌ها</small></article>
-      <article className="overview-stat"><span>برگشت دریافت</span><strong>{money(props.reversals.reduce((n,r)=>n+Number(r.amount),0))}</strong><small>{fmt(outstandingReceiptCount)} رسید برگشت‌خورده</small></article>
+      <article className="overview-stat"><span>برگشت دریافت</span><strong>{money(props.reversals.reduce((n,r)=>n+Number(r.amount),0))}</strong><small>{fmt(reversedReceiptCount)} رسید برگشت‌خورده</small></article>
+      <article className="overview-stat"><span>مانده مطالبات</span><strong>{money(outstandingBalance)}</strong><small>فاکتورهای تأییدشده همین بازه</small></article>
     </section> : <p className="form-message">مجوز مشاهده اطلاعات مالی را ندارید؛ ارقام دریافت‌ها پنهان هستند.</p>}
     {props.canInventory ? <section className="overview-stats reports-stats">
       <article className="overview-stat"><span>ورودی انبار</span><strong>{fmt(movementSummary.in)}</strong><small>مجموع تعداد کالا</small></article>
