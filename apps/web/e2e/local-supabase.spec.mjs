@@ -16,6 +16,8 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   const customerName = "مشتری آزمایش وب";
   const ticketTitle = "پیگیری سفارش آزمایشی";
   const ticketComment = "پیام آزمایشی از رابط وب";
+  const productName = "کالای آزمایشی وب";
+  const invoiceNumber = `INV-${runId}`;
 
   await page.goto("/signup");
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
@@ -56,6 +58,36 @@ test("web signup, workspace, CRM customer and ticket flow against local Supabase
   await page.getByRole("button", { name: "ارسال پیام" }).click();
   await expect(page.getByText(ticketComment)).toBeVisible();
 
+  await page.getByRole("link", { name: "کالاها و خدمات" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp("کالاها و خدمات " + businessName) })).toBeVisible();
+  await page.getByRole("button", { name: "+ کالای جدید" }).click();
+  await page.getByLabel("نام کالا یا خدمت *").fill(productName);
+  await page.getByLabel("قیمت فروش (ریال) *").fill("1000");
+  await page.getByLabel("قیمت خرید (ریال)").fill("500");
+  await page.getByRole("button", { name: "ثبت کالا یا خدمت" }).click();
+  await expect(page.getByText(productName)).toBeVisible();
+
+  await page.getByRole("link", { name: "انبار و موجودی" }).click();
+  await page.getByRole("button", { name: "+ ثبت گردش موجودی" }).click();
+  await page.getByLabel("نوع عملیات").selectOption("in");
+  await page.getByLabel("کالا", { exact: true }).selectOption({ label: productName });
+  await page.getByLabel("مقدار").fill("20");
+  await page.getByLabel("شعبه مقصد").selectOption({ index: 1 });
+  await page.getByLabel("انبار مقصد").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "ثبت عملیات" }).click();
+  await expect(page.getByText("گردش موجودی ثبت شد و مانده انبار به‌روزرسانی شد.")).toBeVisible();
+
+  await page.getByRole("link", { name: "فروش و فاکتورها" }).click();
+  await page.getByRole("button", { name: "+ فاکتور جدید" }).click();
+  await page.getByLabel("شماره فاکتور").fill(invoiceNumber);
+  await page.getByLabel("شعبه", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("انبار", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("مشتری (اختیاری)").selectOption({ label: customerName });
+  await page.getByLabel("کالا یا خدمت").selectOption({ label: productName });
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+  await expect(page.getByText(invoiceNumber)).toBeVisible();
+  await page.getByRole("button", { name: "تأیید و کسر موجودی" }).click();
+  await expect(page.getByText("فاکتور تأیید شد و موجودی کالاهای انبار به‌روزرسانی شد.")).toBeVisible();
   await page.getByRole("button", { name: "خروج از حساب" }).click();
   await expect(page).toHaveURL(/login$/);
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
