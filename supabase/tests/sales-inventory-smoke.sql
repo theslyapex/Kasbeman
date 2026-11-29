@@ -390,32 +390,37 @@ SELECT public.confirm_sale(:'sale_id'::uuid);
 SELECT set_config('kasbeman.test_sale_id', :'sale_id', false);
 
 -- Cost is snapshotted from purchase_price when the draft is confirmed.
-DO $
+DO $$
 DECLARE
   v_cost numeric(18,2);
   v_item_id uuid;
 BEGIN
-  SELECT id, unit_cost_snapshot INTO v_item_id, v_cost
+  SELECT id INTO v_item_id
   FROM public.sale_items
-  WHERE sale_id = current_setting('kasbeman.test_sale_id', true)::uuid;
+  WHERE sale_id = current_setting('kasbeman.test_sale_id')::uuid;
+
+  SELECT unit_cost INTO v_cost
+  FROM public.sale_item_cost_snapshots
+  WHERE sale_item_id = v_item_id;
+
   IF v_cost IS DISTINCT FROM 10::numeric THEN
     RAISE EXCEPTION 'Sale cost snapshot mismatch: expected 10, got %', v_cost;
   END IF;
 
   BEGIN
-    UPDATE public.sale_items
-    SET unit_cost_snapshot = 0
-    WHERE id = v_item_id;
+    UPDATE public.sale_item_cost_snapshots
+    SET unit_cost = 0
+    WHERE sale_item_id = v_item_id;
     RAISE EXCEPTION 'Confirmed sale cost snapshot was mutable';
   EXCEPTION WHEN check_violation THEN
     NULL;
   END;
 
-  IF (SELECT unit_cost_snapshot FROM public.sale_items WHERE id = v_item_id) <> 10 THEN
+  IF (SELECT unit_cost FROM public.sale_item_cost_snapshots WHERE sale_item_id = v_item_id) <> 10 THEN
     RAISE EXCEPTION 'Rejected cost snapshot update changed stored historical cost';
   END IF;
 END
-$;
+$$;
 SELECT set_config('kasbeman.test_sale_id', :'sale_id', false);
 
 -- Re-confirming a confirmed sale must fail without a second stock deduction.
