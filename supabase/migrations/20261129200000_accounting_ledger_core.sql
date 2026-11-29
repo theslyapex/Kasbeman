@@ -27,6 +27,12 @@ from public.role_permissions rp
 where rp.permission_key in ('finance.journals.manage', 'finance.journals.post')
 on conflict do nothing;
 
+insert into public.role_permissions (business_id, role_id, permission_key)
+select rp.business_id, rp.role_id, 'finance.accounts.read'
+from public.role_permissions rp
+where rp.permission_key in ('finance.journals.manage', 'finance.journals.post')
+on conflict do nothing;
+
 -- The protected system roles receive the newly introduced accounting capabilities.
 insert into public.role_permissions (business_id, role_id, permission_key)
 select r.business_id, r.id, p.permission_key
