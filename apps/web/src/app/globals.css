@@ -672,6 +672,8 @@ h1 span {
   html, body { background:#fff !important; color:#111827 !important; min-height:0; }
   .dashboard-topbar, .workspace-navigation, .dashboard-heading, .reports-filter,
   .dashboard-shortcuts, .signout-button, .form-submit { display:none !important; }
+  .dashboard-heading { display:block !important; padding:0 0 10px !important; }
+  .dashboard-heading h1 { margin:4px 0 !important; font-size:22px !important; }
   .dashboard-shell { width:100% !important; margin:0 !important; padding:0 !important; }
   .reports-workspace { display:block !important; color:#111827 !important; }
   .reports-workspace .team-card, .reports-workspace .overview-stat {
