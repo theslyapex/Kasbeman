@@ -26,4 +26,14 @@ To authorize a central editor, an already trusted operator must set the `platfor
 
 Returned or rejected content is not edited in place. Legal provisions and verified/published versions remain immutable; corrections require a new version and a new review cycle.
 
-No real Iranian legal text is included by this workflow automatically. Each source and text must be checked against the primary issuing authority before publication.
+The initial official source catalog is seeded from these first-party portals only:
+
+- `https://www.intamedia.ir/` — Tax Administration notices, circulars, directives and technical documents.
+- `https://tax.gov.ir/` — Tax Administration service and information portal.
+- `https://tp.tax.gov.ir/` — Taxpayer System portal; public, citable material only, never private taxpayer workspaces.
+- `https://qavanin.ir/` — national laws and regulations database.
+- `https://rrk.ir/` — Official Gazette publication records.
+
+Intamedia, Qavanin and the Official Gazette are classified as primary legal sources; the Tax Administration service portal and the operational Taxpayer System portal are registered as official supporting portals, not as substitutes for the issued legal text. The registry stores the purpose/scope of each source.
+
+No Iranian legal text is imported automatically by this source-catalog migration. A search result, portal home page, mirror, news article or login-only taxpayer workspace is not an acceptable legal-text record. Each exact document must be retrieved from an official public page or file, checked for issuing authority, identifier, issue/publication/effective dates and amendments, hashed with SHA-256, independently reviewed, and only then published. If an official portal cannot be accessed or the document's authenticity is unclear, it remains unpublished.
