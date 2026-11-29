@@ -57,20 +57,20 @@ type Props = {
 };
 
 const emptyLine = (): DraftLine => ({ accountId: "", description: "", debit: "", credit: "" });
-const warningThresholdMinor = 100_000_000_000n; // 1 billion IRR, expressed in hundredths.
+const warningThresholdMinor = 100_000_000_00BigInt(0); // 1 billion IRR, expressed in hundredths.
 
 function decimalToMinorUnits(value: string | number): bigint {
   const normalized = String(value ?? "0").trim();
   const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(normalized);
-  if (!match) return 0n;
-  return BigInt(match[1]) * 100n + BigInt(((match[2] ?? "") + "00").slice(0, 2));
+  if (!match) return BigInt(0);
+  return BigInt(match[1]) * BigInt(100) + BigInt(((match[2] ?? "") + "00").slice(0, 2));
 }
 
 function formatMinorUnits(value: bigint): string {
-  const whole = value / 100n;
-  const fraction = value % 100n;
+  const whole = value / BigInt(100);
+  const fraction = value % BigInt(100);
   const formatted = new Intl.NumberFormat("fa-IR").format(whole);
-  return fraction === 0n ? formatted : formatted + "." + fraction.toString().padStart(2, "0");
+  return fraction === BigInt(0) ? formatted : formatted + "." + fraction.toString().padStart(2, "0");
 }
 
 function money(value: string | number | bigint): string {
@@ -95,11 +95,11 @@ export function AccountingPanel(props: Props) {
     () => new Map(props.accounts.map((account) => [account.id, account])),
     [props.accounts],
   );
-  const debitTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit || "0"), 0n);
-  const creditTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit || "0"), 0n);
-  const balanced = debitTotal > 0n && debitTotal === creditTotal;
-  const reportDebitTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.debit_total), 0n);
-  const reportCreditTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.credit_total), 0n);
+  const debitTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit || "0"), BigInt(0));
+  const creditTotal = lines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit || "0"), BigInt(0));
+  const balanced = debitTotal > BigInt(0) && debitTotal === creditTotal;
+  const reportDebitTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.debit_total), BigInt(0));
+  const reportCreditTotal = props.trialBalance.reduce((sum, row) => sum + decimalToMinorUnits(row.credit_total), BigInt(0));
   const reportBalanced = reportDebitTotal === reportCreditTotal;
 
   const warnings = useMemo(() => {
@@ -110,8 +110,8 @@ export function AccountingPanel(props: Props) {
     lines.forEach((line, index) => {
       const debit = decimalToMinorUnits(line.debit || "0");
       const credit = decimalToMinorUnits(line.credit || "0");
-      if (line.accountId && (debit > 0n || credit > 0n)) {
-        const side = debit > 0n ? "debit" : "credit";
+      if (line.accountId && (debit > BigInt(0) || credit > BigInt(0))) {
+        const side = debit > BigInt(0) ? "debit" : "credit";
         const key = line.accountId + ":" + side;
         if (seen.has(key)) repeated.add(key);
         seen.add(key);
@@ -122,14 +122,14 @@ export function AccountingPanel(props: Props) {
           current.push("مبلغ ردیف " + (index + 1).toLocaleString("fa-IR") + " از آستانه هشدار یک میلیارد ریال بیشتر است؛ تعداد صفرها و واحد پول را بررسی کنید.");
         }
       }
-      if (debit > 0n && credit > 0n) {
+      if (debit > BigInt(0) && credit > BigInt(0)) {
         current.push("ردیف " + (index + 1).toLocaleString("fa-IR") + " هم‌زمان بدهکار و بستانکار دارد.");
       }
     });
 
     if (repeated.size) current.push("یک حساب در چند ردیف با ماهیت یکسان تکرار شده است؛ از تجمیع یا صحت تفکیک ردیف‌ها مطمئن شوید.");
     if (debitTotal !== creditTotal) current.push("جمع بدهکار و بستانکار برابر نیست؛ این پیش‌نویس قابل ثبت قطعی نخواهد بود.");
-    if (debitTotal === 0n || creditTotal === 0n) current.push("سند فاقد مبلغ معتبر در یکی از دو سمت است.");
+    if (debitTotal === BigInt(0) || creditTotal === BigInt(0)) current.push("سند فاقد مبلغ معتبر در یکی از دو سمت است.");
     return current;
   }, [lines, debitTotal, creditTotal]);
 
@@ -255,8 +255,8 @@ export function AccountingPanel(props: Props) {
       <div className="accounting-entry-list">
         {props.entries.map((entry) => {
           const entryLines = props.lines.filter((line) => line.journal_entry_id === entry.id);
-          const debit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit), 0n);
-          const credit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit), 0n);
+          const debit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.debit), BigInt(0));
+          const credit = entryLines.reduce((sum, line) => sum + decimalToMinorUnits(line.credit), BigInt(0));
           return <article className="accounting-entry" key={entry.id}>
             <div className="accounting-entry-top">
               <div><strong>{entry.entry_number}</strong><span>{dateLabel(entry.entry_date)} · {entry.description}</span></div>
@@ -272,7 +272,7 @@ export function AccountingPanel(props: Props) {
             <div className="accounting-entry-bottom">
               <span>جمع بدهکار: <strong>{money(debit)}</strong></span>
               <span>جمع بستانکار: <strong>{money(credit)}</strong></span>
-              {entry.status === "draft" && props.canPost ? <button type="button" className="form-submit compact-submit" disabled={busy || debit <= 0n || debit !== credit} onClick={() => postEntry(entry.id)}>ثبت قطعی سند</button> : null}
+              {entry.status === "draft" && props.canPost ? <button type="button" className="form-submit compact-submit" disabled={busy || debit <= BigInt(0) || debit !== credit} onClick={() => postEntry(entry.id)}>ثبت قطعی سند</button> : null}
             </div>
           </article>;
         })}
