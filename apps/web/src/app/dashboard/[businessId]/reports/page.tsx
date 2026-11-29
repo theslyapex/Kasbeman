@@ -51,11 +51,13 @@ export default async function BusinessReportsPage({
   const canAccess = permissions.has("reports.read");
   const canSales = permissions.has("sales.invoices.read");
   const canFinance = permissions.has("finance.payments.read") || permissions.has("finance.payments.manage");
+  const canCosts = permissions.has("finance.costs.read");
   const canInventory = permissions.has("inventory.stock.read");
   const canExport = permissions.has("reports.export");
 
   let sales: Array<{id:string;sale_number:string;branch_id:string;warehouse_id:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;created_at:string}> = [];
-  let items: Array<{sale_id:string;product_name_snapshot:string;quantity:number;line_total:number}> = [];
+  let items: Array<{id:string;sale_id:string;product_name_snapshot:string;quantity:number;unit_price:number;discount_amount:number;tax_amount:number;line_total:number}> = [];
+  let costSnapshots: Array<{sale_item_id:string;unit_cost:number}> = [];
   let receipts: Array<{id:string;sale_id:string;amount:number;received_at:string}> = [];
   let balances: Array<{sale_id:string;balance_due:number}> = [];
   let reversals: Array<{receipt_id:string;amount:number;reversed_at:string}> = [];
@@ -85,10 +87,17 @@ export default async function BusinessReportsPage({
     const confirmedIds = sales.filter(s => s.status === "confirmed").map(s => s.id);
     if (confirmedIds.length && !missingSchema) {
       const itemResult = await supabase.from("sale_items")
-        .select("sale_id,product_name_snapshot,quantity,line_total")
+        .select("id,sale_id,product_name_snapshot,quantity,unit_price,discount_amount,tax_amount,line_total")
         .eq("business_id", businessId).in("sale_id", confirmedIds).limit(10000);
       items = itemResult.data ?? [];
       dataError ||= !!itemResult.error && itemResult.error.code !== "42P01" && itemResult.error.code !== "PGRST205";
+      if (canCosts && items.length) {
+        const costResult = await supabase.from("sale_item_cost_snapshots")
+          .select("sale_item_id,unit_cost").eq("business_id", businessId)
+          .in("sale_item_id", items.map(item => item.id)).limit(10000);
+        costSnapshots = costResult.data ?? [];
+        dataError ||= !!costResult.error && costResult.error.code !== "42P01" && costResult.error.code !== "PGRST205";
+      }
       if (canFinance) {
         const balanceResult = await supabase.from("customer_invoice_balance_summary")
           .select("sale_id,balance_due").eq("business_id", businessId).in("sale_id", confirmedIds).limit(2000);
@@ -137,8 +146,8 @@ export default async function BusinessReportsPage({
       : missingSchema ? <p className="form-message error" role="alert">ساختار فروش و انبار هنوز در این پایگاه داده نصب نشده است.</p>
       : dataError ? <p className="form-message error" role="alert">بخشی از اطلاعات گزارش دریافت نشد؛ دسترسی‌ها و وضعیت ساختار داده را بررسی کنید.</p>
       : <ReportsPanel businessId={businessId} from={start} to={end} rangeValid={rangeValid}
-          canSales={canSales} canFinance={canFinance} canInventory={canInventory} canExport={canExport}
-          sales={sales} items={items} receipts={receipts} reversals={reversals} balances={balances}
+          canSales={canSales} canFinance={canFinance} canCosts={canCosts} canInventory={canInventory} canExport={canExport}
+          sales={sales} items={items} costSnapshots={costSnapshots} receipts={receipts} reversals={reversals} balances={balances}
           branches={branches} warehouses={warehouses} movements={movements} />}
   </main>;
 }
