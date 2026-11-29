@@ -26,7 +26,8 @@ if [[ "${KASBEMAN_LOCAL_SUPABASE:-0}" != "1" ]]; then
     -f supabase/migrations/20261129200000_accounting_ledger_core.sql \
     -f supabase/migrations/20261129210000_tax_legal_registry.sql \
     -f supabase/migrations/20261129211000_tax_legal_admin_workflow.sql \
-    -f supabase/migrations/20261129212000_tax_legal_version_supersession.sql
+    -f supabase/migrations/20261129212000_tax_legal_version_supersession.sql \
+    -f supabase/migrations/20261129213000_tax_legal_official_sources.sql
 fi
 
 psql -v ON_ERROR_STOP=1 \
